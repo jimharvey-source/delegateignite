@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import MethodLink from "./MethodLink.jsx";
+import SignInModal from "./SignInModal.jsx";
 
 // The way back to the app, from the header and from the end of every result.
 const DASHBOARD_URL = "https://app.management-ignition.com/";
@@ -397,60 +398,6 @@ function ToggleGroup({ label, value, onChange, options }) {
         {options.map(o => (
           <button key={o.value} onClick={() => onChange(o.value)} aria-pressed={value === o.value} style={{ minHeight: 40, padding: "0 18px", border: `1px solid ${value === o.value ? COLORS.navy : COLORS.border}`, boxShadow: value === o.value ? `inset 0 0 0 1px ${COLORS.navy}` : "none", borderRadius: 10, background: value === o.value ? COLORS.sunk : COLORS.white, color: COLORS.navy, fontSize: 14, fontWeight: value === o.value ? 600 : 400, cursor: "pointer", fontFamily: FONT.sans, transition: "all 0.15s" }}>{o.label}</button>
         ))}
-      </div>
-    </div>
-  );
-}
-
-function AuthModal({ onClose, onSuccess }) {
-  const [email, setEmail] = useState("");
-  const [sent, setSent] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
-
-  const sendMagicLink = async () => {
-    if (!email.trim()) { setError("Please enter your email."); return; }
-    setLoading(true);
-    setError("");
-    const { error } = await supabase.auth.signInWithOtp({
-      email: email.trim(),
-      options: { emailRedirectTo: window.location.origin },
-    });
-    if (error) { setError(error.message); setLoading(false); return; }
-    setSent(true);
-    setLoading(false);
-  };
-
-  return (
-    <div style={{ position: "fixed", inset: 0, background: "rgba(27,42,74,0.55)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1000, padding: 20 }}>
-      <div style={{ background: COLORS.white, borderRadius: 22, boxShadow: SHADOW, padding: "40px 36px", maxWidth: 420, width: "100%" }}>
-        {!sent ? (
-          <>
-            <div style={{ textAlign: "center", marginBottom: 24 }}>
-              <h2 style={{ fontSize: 20, fontWeight: 700, color: COLORS.navy, margin: "0 0 8px", fontFamily: FONT.sans }}>Sign in to Delegate Ignite</h2>
-              <p style={{ fontSize: 14, color: COLORS.muted, margin: 0, fontFamily: FONT.sans, lineHeight: 1.6 }}>Enter your email and we'll send you a magic link. No password needed.</p>
-            </div>
-            <input
-              type="email"
-              value={email}
-              onChange={e => setEmail(e.target.value)}
-              onKeyDown={e => e.key === "Enter" && sendMagicLink()}
-              placeholder="your@email.com"
-              style={{ width: "100%", minHeight: 44, padding: "10px 16px", border: `1px solid ${COLORS.border}`, borderRadius: 10, fontSize: 15, color: COLORS.text, boxSizing: "border-box", fontFamily: FONT.sans, marginBottom: 12 }}
-            />
-            {error && <p style={{ fontSize: 13, color: COLORS.red, margin: "0 0 10px", fontFamily: FONT.sans }}>{error}</p>}
-            <button onClick={sendMagicLink} disabled={loading} style={{ width: "100%", minHeight: 44, padding: "0 24px", background: COLORS.navy, color: "#fff", border: "none", borderRadius: 10, fontSize: 15, fontWeight: 600, cursor: loading ? "not-allowed" : "pointer", fontFamily: FONT.sans, marginBottom: 10 }}>
-              {loading ? "Sending..." : "Send magic link"}
-            </button>
-            <button onClick={onClose} style={{ width: "100%", background: "none", border: "none", color: COLORS.muted, fontSize: 13, cursor: "pointer", padding: 4, fontFamily: FONT.sans }}>Cancel</button>
-          </>
-        ) : (
-          <div style={{ textAlign: "center" }}>
-            <h2 style={{ fontSize: 20, fontWeight: 700, color: COLORS.navy, margin: "0 0 10px", fontFamily: FONT.sans }}>Check your email</h2>
-            <p style={{ fontSize: 14, color: COLORS.muted, lineHeight: 1.6, margin: "0 0 20px", fontFamily: FONT.sans }}>We've sent a magic link to <strong>{email}</strong>. Click it to sign in.</p>
-            <button onClick={onClose} style={{ background: "none", border: "none", color: COLORS.muted, fontSize: 13, cursor: "pointer", fontFamily: FONT.sans }}>Close</button>
-          </div>
-        )}
       </div>
     </div>
   );
@@ -1067,7 +1014,7 @@ CRITICAL FORMATTING RULES: no exceptions:
     <div style={{ fontFamily: FONT.sans, background: COLORS.canvas, color: COLORS.text, minHeight: "100vh" }}>
       {showUpgrade && <UpgradeModal onClose={() => setShowUpgrade(false)} triggered={upgradeTrigger} />}
       {showHistory && <HistoryPanel items={history} error={historyError} onClose={() => setShowHistory(false)} />}
-      {showAuth && <AuthModal onClose={() => setShowAuth(false)} onSuccess={() => setShowAuth(false)} />}
+      {showAuth && <SignInModal toolName="Delegate Ignite" supabase={supabase} theme={{ COLORS, FONT, SHADOW, danger: COLORS.red }} onClose={() => setShowAuth(false)} />}
 
       {/* Header */}
       <div style={{ height: 3, background: COLORS.tool }} />
