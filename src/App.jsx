@@ -3,6 +3,8 @@ import MethodLink from "./MethodLink.jsx";
 
 // The way back to the app, from the header and from the end of every result.
 const DASHBOARD_URL = "https://app.management-ignition.com/";
+// Delegate Ignite is not sold on its own. Subscriptions and access codes live in the app.
+const SUBSCRIBE_URL = "https://app.management-ignition.com/account";
 // PDF file names: tool, person, then what the work is about, so a saved file says what it is.
 const pdfName = (...parts) => parts
   .map(s => String(s || "").replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 60).trim())
@@ -455,63 +457,22 @@ function AuthModal({ onClose, onSuccess }) {
 }
 
 function UpgradeModal({ onClose, triggered }) {
-  const [loadingPlan, setLoadingPlan] = useState(null);
-  const [checkoutError, setCheckoutError] = useState("");
-  const plans = [
-    { id: "monthly", name: "Monthly", price: "£4.99", period: "/month", desc: "Full access, cancel anytime.", highlight: false },
-    { id: "annual", name: "Annual", price: "£59.99", period: "/year", desc: "Best value: two months free.", highlight: true },
-    { id: "lifetime", name: "Lifetime", price: "£49.99", period: "one-off", desc: "Pay once, use forever.", highlight: false },
-  ];
-  const handleCheckout = async (planId) => {
-    setLoadingPlan(planId);
-    setCheckoutError("");
-    try {
-      const response = await fetch("/api/stripe-checkout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ plan: planId, origin: window.location.origin }) });
-      const data = await response.json();
-      if (data.url) { window.location.href = data.url; }
-      else { setCheckoutError("Something went wrong. Please try again."); setLoadingPlan(null); }
-    } catch { setCheckoutError("Something went wrong. Please try again."); setLoadingPlan(null); }
-  };
+  const heading = triggered === "limit" ? `You have used your ${FREE_LIMIT} free delegations`
+    : triggered === "pdf" ? "The branded PDF comes with a subscription"
+    : "Delegate Ignite is part of Management Ignition";
   return (
-    <div style={{ position: "fixed", inset: 0, background: "rgba(27,42,74,0.55)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1000, padding: 20 }}>
-      <div style={{ background: COLORS.white, borderRadius: 22, boxShadow: SHADOW, padding: "40px 36px", maxWidth: 520, width: "100%" }}>
-        <div style={{ textAlign: "center", marginBottom: 28 }}>
-          <h2 style={{ fontSize: 22, fontWeight: 700, color: COLORS.navy, margin: "0 0 8px", fontFamily: FONT.sans }}>{triggered === "limit" ? "You've used your 3 free delegations" : triggered === "pdf" ? "Download this as a branded PDF" : "Delegate Ignite Pro"}</h2>
-          <p style={{ fontSize: 14, color: COLORS.muted, margin: 0, lineHeight: 1.6, fontFamily: FONT.sans }}>{triggered === "pdf" ? "Pro lets you download the complete delegation, inputs, level, cadence and both notes, as a branded PDF for your records." : "Unlimited delegations, cadence guidance, calendar integration, and briefing notes."}</p>
-        </div>
-        <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 20 }}>
-          {plans.map(plan => (
-            <div key={plan.id} style={{ border: `1px solid ${plan.highlight ? COLORS.navy : COLORS.border}`, boxShadow: plan.highlight ? `inset 0 0 0 1px ${COLORS.navy}` : "none", borderRadius: 10, padding: "14px 18px", display: "flex", alignItems: "center", justifyContent: "space-between", background: COLORS.white, gap: 12, flexWrap: "wrap" }}>
-              <div style={{ flex: 1 }}>
-                <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 2 }}>
-                  <span style={{ fontSize: 14, fontWeight: 700, color: COLORS.navy, fontFamily: FONT.sans }}>{plan.name}</span>
-                  {plan.highlight && <Badge color="teal">Most popular</Badge>}
-                </div>
-                <p style={{ fontSize: 12.5, color: COLORS.muted, margin: 0, fontFamily: FONT.sans }}>{plan.desc}</p>
-              </div>
-              <div style={{ display: "flex", alignItems: "center", gap: 12, flexShrink: 0 }}>
-                <div style={{ textAlign: "right" }}>
-                  <span style={{ fontSize: 18, fontWeight: 700, color: COLORS.navy, fontFamily: FONT.sans }}>{plan.price}</span>
-                  <span style={{ fontSize: 12, color: COLORS.muted, fontFamily: FONT.sans }}> {plan.period}</span>
-                </div>
-                <button onClick={() => handleCheckout(plan.id)} disabled={!!loadingPlan} style={{ minHeight: 40, padding: "0 18px", background: plan.highlight ? COLORS.navy : COLORS.white, color: plan.highlight ? "#fff" : COLORS.navy, border: `1px solid ${plan.highlight ? COLORS.navy : COLORS.border}`, borderRadius: 10, fontSize: 13, fontWeight: 600, cursor: loadingPlan ? "not-allowed" : "pointer", fontFamily: FONT.sans, opacity: loadingPlan && loadingPlan !== plan.id ? 0.5 : 1, minWidth: 80 }}>
-                  {loadingPlan === plan.id ? "..." : "Select"}
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
-        {checkoutError && <p style={{ fontSize: 13, color: COLORS.red, textAlign: "center", margin: "0 0 12px", fontFamily: FONT.sans }}>{checkoutError}</p>}
-        <div style={{ borderTop: `1px solid ${COLORS.border}`, paddingTop: 16, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-          <p style={{ fontSize: 12, color: COLORS.muted, margin: 0, fontFamily: FONT.sans }}>Secure payment by Stripe. Cancel subscriptions anytime.</p>
-          <button onClick={onClose} style={{ background: "none", border: "none", color: COLORS.muted, fontSize: 13, cursor: "pointer", padding: 4, fontFamily: FONT.sans }}>Maybe later</button>
-        </div>
+    <div role="dialog" aria-modal="true" aria-label={heading} style={{ position: "fixed", inset: 0, background: "rgba(27,42,74,0.55)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1000, padding: 20 }}>
+      <div style={{ background: COLORS.white, borderRadius: 22, boxShadow: SHADOW, padding: "40px 36px", maxWidth: 460, width: "100%", textAlign: "center" }}>
+        <h2 style={{ fontSize: 22, fontWeight: 700, color: COLORS.navy, margin: "0 0 10px", fontFamily: FONT.sans }}>{heading}</h2>
+        <p style={{ fontSize: 14, color: COLORS.muted, margin: "0 0 24px", lineHeight: 1.6, fontFamily: FONT.sans }}>One Management Ignition subscription opens all five tools, with a record for each person on your team and every guide as a branded PDF. If you have an access code, enter it on the same page.</p>
+        <a href={SUBSCRIBE_URL} target="_blank" rel="noreferrer" style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: 44, padding: "0 24px", background: COLORS.navy, color: "#fff", borderRadius: 10, fontSize: 15, fontWeight: 600, textDecoration: "none", fontFamily: FONT.sans, marginBottom: 10 }}>See subscription options</a>
+        <button onClick={onClose} style={{ background: "none", border: "none", color: COLORS.muted, fontSize: 13, cursor: "pointer", padding: 4, fontFamily: FONT.sans }}>Maybe later</button>
       </div>
     </div>
   );
 }
 
-function HistoryPanel({ items, onClose }) {
+function HistoryPanel({ items, error, onClose }) {
   return (
     <div style={{ position: "fixed", inset: 0, background: "rgba(27,42,74,0.45)", display: "flex", alignItems: "flex-start", justifyContent: "flex-end", zIndex: 1000, padding: 0 }}>
       <div style={{ background: COLORS.white, width: "100%", maxWidth: 460, height: "100vh", overflowY: "auto", padding: "28px 24px" }}>
@@ -519,7 +480,8 @@ function HistoryPanel({ items, onClose }) {
           <h3 style={{ fontSize: 18, fontWeight: 700, color: COLORS.navy, margin: 0 }}>Saved delegations</h3>
           <button onClick={onClose} style={{ background: "none", border: "none", fontSize: 20, cursor: "pointer", color: COLORS.slate }}>×</button>
         </div>
-        {items.length === 0 ? (
+        {error && <p role="alert" style={{ color: COLORS.red, fontSize: 14 }}>{error}</p>}
+        {items.length === 0 ? !error && (
           <p style={{ color: COLORS.muted, fontSize: 14 }}>No saved delegations yet.</p>
         ) : items.map(item => (
           <div key={item.id} style={{ border: `1px solid ${COLORS.border}`, borderRadius: 10, padding: "14px 16px", marginBottom: 12 }}>
@@ -552,8 +514,9 @@ export default function DelegateIgnite() {
   const [showAuth, setShowAuth] = useState(false);
   const [usageCount, setUsageCount] = useState(getUsageCount());
   const [history, setHistory] = useState(getSavedDelegations());
-  const [isPro, setIsPro] = useState(() => { try { return localStorage.getItem("di_pro") === "true"; } catch { return false; } });
-  const [showSuccessBanner, setShowSuccessBanner] = useState(false);
+  const [historyError, setHistoryError] = useState("");
+  // Access has one source: the signed-in account's subscription, read below.
+  const [isPro, setIsPro] = useState(false);
   const [user, setUser] = useState(null);
   const [goalCheck, setGoalCheck] = useState(null);
   const [sharpenedGoal, setSharpenedGoal] = useState("");
@@ -575,6 +538,8 @@ export default function DelegateIgnite() {
   const [teamMatch, setTeamMatch] = useState(null);
   const [addedPerson, setAddedPerson] = useState(null);
   const resultsRef = useRef(null);
+  // A subscriber saves to the person's record, with the button under the result.
+  const savesToRecord = Boolean(user && isPro);
   const f = (k) => (v) => setForm(p => ({ ...p, [k]: v }));
 
   // Auth listener
@@ -582,13 +547,11 @@ export default function DelegateIgnite() {
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (session?.user) {
         setUser(session.user);
-        loadUserData(session.user.id);
       }
     });
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       if (session?.user) {
         setUser(session.user);
-        loadUserData(session.user.id);
       } else {
         setUser(null);
       }
@@ -599,7 +562,7 @@ export default function DelegateIgnite() {
   // The suite. Who is signed in, do they have access, and which person are
   // they working on. Entitlement is one call now, replacing the di_pro flag.
   useEffect(() => {
-    if (!user) { setPerson(null); return; }
+    if (!user) { setPerson(null); setIsPro(false); return; }
     let cancelled = false;
 
     (async () => {
@@ -638,32 +601,27 @@ export default function DelegateIgnite() {
     return () => { cancelled = true; };
   }, [user]);
 
-  const loadUserData = async (userId) => {
-    try {
-      const res = await fetch("/api/supabase-auth", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "get_user", userId }) });
-      const data = await res.json();
-      if (data.user?.plan && data.user.plan !== "free") {
-        setIsPro(true);
-        try { localStorage.setItem("di_pro", "true"); } catch {}
-      }
-      const histRes = await fetch("/api/supabase-auth", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "get_delegations", userId }) });
-      const histData = await histRes.json();
-      if (histData.delegations) setHistory(histData.delegations);
-    } catch {}
-  };
+  // Earlier versions kept a Pro flag in the browser. It no longer counts for anything.
+  useEffect(() => { try { localStorage.removeItem("di_pro"); } catch {} }, []);
 
-  // Stripe return URL handling
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    if (params.get("session_id")) {
-      try { localStorage.setItem("di_pro", "true"); } catch {}
-      setIsPro(true);
-      setShowSuccessBanner(true);
-      window.history.replaceState({}, "", "/");
-      setTimeout(() => setShowSuccessBanner(false), 6000);
+  // History: what this browser saved and, for a signed-in manager, the delegations on their
+  // record. Read as the manager, so the database returns their own rows and nobody else's.
+  const openHistory = async () => {
+    setHistoryError("");
+    setHistory(getSavedDelegations());
+    setShowHistory(true);
+    if (!user) return;
+    const { data, error: readError } = await supabase.schema("app").from("sessions")
+      .select("id, title, occurred_at, managerName:inputs->>managerName, delegateeName:inputs->>delegateeName, delegationLevel:outputs->>delegationLevel")
+      .eq("tool", "delegate").order("occurred_at", { ascending: false }).limit(20);
+    if (readError) {
+      console.error("History could not be read:", readError.message);
+      setHistoryError("Your saved delegations could not be loaded. Close this and try again.");
+      return;
     }
-    if (params.get("cancelled")) window.history.replaceState({}, "", "/");
-  }, []);
+    const onRecord = data.map((x) => ({ ...x, taskTitle: x.title, created_at: x.occurred_at }));
+    setHistory([...onRecord, ...getSavedDelegations()]);
+  };
 
   // Cadence
   useEffect(() => {
@@ -925,21 +883,8 @@ CRITICAL FORMATTING RULES: no exceptions:
 
       if (!isPro) { incrementUsage(); setUsageCount(getUsageCount()); }
 
-      if (form.saveLocally) {
-        if (user && isPro) {
-          // Save to Supabase
-          await fetch("/api/supabase-auth", {
-            method: "POST", headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              action: "save_delegation", userId: user.id,
-              delegation: { task_title: parsed.taskTitle, delegatee_name: parsed.delegateeName, delegation_level: parsed.delegationLevel, delegation_advice: parsed.delegationAdvice, briefing_note: parsed.briefingNote, cadence: parsed.cadence }
-            })
-          });
-          await loadUserData(user.id);
-        } else {
-          saveLocalDelegation(parsed);
-          setHistory(getSavedDelegations());
-        }
+      if (form.saveLocally && !savesToRecord) {
+        saveLocalDelegation(parsed);
       }
 
       setTimeout(() => resultsRef.current?.scrollIntoView({ behavior: "smooth" }), 100);
@@ -1115,20 +1060,14 @@ CRITICAL FORMATTING RULES: no exceptions:
       setDownloadingPdf(false);
     }
   };
-  const signOut = async () => { await supabase.auth.signOut(); setUser(null); setIsPro(false); try { localStorage.removeItem("di_pro"); } catch {} };
+  const signOut = async () => { await supabase.auth.signOut(); setUser(null); setIsPro(false); };
   const remaining = isPro ? null : Math.max(0, FREE_LIMIT - usageCount);
 
   return (
     <div style={{ fontFamily: FONT.sans, background: COLORS.canvas, color: COLORS.text, minHeight: "100vh" }}>
       {showUpgrade && <UpgradeModal onClose={() => setShowUpgrade(false)} triggered={upgradeTrigger} />}
-      {showHistory && <HistoryPanel items={history} onClose={() => setShowHistory(false)} />}
+      {showHistory && <HistoryPanel items={history} error={historyError} onClose={() => setShowHistory(false)} />}
       {showAuth && <AuthModal onClose={() => setShowAuth(false)} onSuccess={() => setShowAuth(false)} />}
-
-      {showSuccessBanner && (
-        <div style={{ background: COLORS.tealLight, padding: "12px 24px", textAlign: "center" }}>
-          <p style={{ fontSize: 14, fontWeight: 600, color: COLORS.navy, margin: 0, fontFamily: FONT.sans }}>Payment successful. You now have unlimited access to Delegate Ignite Pro.</p>
-        </div>
-      )}
 
       {/* Header */}
       <div style={{ height: 3, background: COLORS.tool }} />
@@ -1142,7 +1081,7 @@ CRITICAL FORMATTING RULES: no exceptions:
           <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
             <a href={DASHBOARD_URL} style={{ background: "none", border: "none", color: COLORS.navyMid, fontSize: 14, fontWeight: 500, cursor: "pointer", padding: "8px 6px", fontFamily: FONT.sans, textDecoration: "none" }}>Back to dashboard</a>
             <MethodLink slug="delegating" style={{ background: "none", border: "none", color: COLORS.navyMid, fontSize: 14, fontWeight: 500, cursor: "pointer", padding: "8px 6px", fontFamily: FONT.sans }} />
-            <button onClick={() => setShowHistory(true)} style={{ background: "none", border: "none", color: COLORS.navyMid, fontSize: 14, fontWeight: 500, cursor: "pointer", padding: "8px 6px", fontFamily: FONT.sans }}>History</button>
+            <button onClick={openHistory} style={{ background: "none", border: "none", color: COLORS.navyMid, fontSize: 14, fontWeight: 500, cursor: "pointer", padding: "8px 6px", fontFamily: FONT.sans }}>History</button>
             {user ? (
               <>
                 <span style={{ fontSize: 13, color: COLORS.muted, fontFamily: FONT.sans }}>{user.email}</span>
@@ -1230,10 +1169,12 @@ CRITICAL FORMATTING RULES: no exceptions:
           )}
 
           <div style={{ borderTop: `1px solid ${COLORS.border}`, paddingTop: 16, marginTop: 16, display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12 }}>
-            <label style={{ display: "flex", alignItems: "center", gap: 10, cursor: "pointer", fontSize: 14, color: COLORS.navyMid, fontFamily: FONT.sans }}>
-              <input type="checkbox" checked={form.saveLocally} onChange={e => setForm(p => ({ ...p, saveLocally: e.target.checked }))} style={{ width: 18, height: 18, accentColor: COLORS.navy }} />
-              Save this delegation to history
-            </label>
+            {!savesToRecord && (
+              <label style={{ display: "flex", alignItems: "center", gap: 10, cursor: "pointer", fontSize: 14, color: COLORS.navyMid, fontFamily: FONT.sans }}>
+                <input type="checkbox" checked={form.saveLocally} onChange={e => setForm(p => ({ ...p, saveLocally: e.target.checked }))} style={{ width: 18, height: 18, accentColor: COLORS.navy }} />
+                Save this delegation to history
+              </label>
+            )}
             {error && <p style={{ fontSize: 13, color: COLORS.red, margin: 0, fontFamily: FONT.sans }}>{error}</p>}
           </div>
 
@@ -1334,7 +1275,7 @@ CRITICAL FORMATTING RULES: no exceptions:
         <div style={{ borderTop: `1px solid ${COLORS.border}`, marginTop: 40, paddingTop: 20, textAlign: "center" }}>
           <p style={{ fontSize: 13, color: COLORS.muted, margin: 0, fontFamily: FONT.sans }}>
             Delegate Ignite, part of <a href="https://management-ignition.com" style={{ color: COLORS.navyMid, textUnderlineOffset: 4 }}>Management Ignition</a>
-            {!isPro && <> · {remaining} free {remaining === 1 ? "use" : "uses"} remaining · <span style={{ textDecoration: "underline", textUnderlineOffset: 4, cursor: "pointer", color: COLORS.navyMid }} onClick={() => { setUpgradeTrigger("manual"); setShowUpgrade(true); }}>Upgrade to Pro</span></>}
+            {!isPro && <> · {remaining} free {remaining === 1 ? "use" : "uses"} remaining · <span style={{ textDecoration: "underline", textUnderlineOffset: 4, cursor: "pointer", color: COLORS.navyMid }} onClick={() => { setUpgradeTrigger("manual"); setShowUpgrade(true); }}>Upgrade</span></>}
             {isPro && <> · <span style={{ color: COLORS.green, fontWeight: 600 }}>Pro, unlimited access</span></>}
           </p>
         </div>
