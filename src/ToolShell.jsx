@@ -45,22 +45,16 @@ export default function ToolShell({ tool, tag, line, methodSlug, user, isPro, re
               ))}
             </nav>
           </div>
+          {/* Feedback has no sign-in box or free limit of its own: it passes no handlers, and Sign in goes to the app. */}
           <div className="mi-who">
-            {user ? (
-              <>
-                <span className="mi-side-label">Signed in as</span>
-                <span className="mi-email">{user.email}</span>
-                <span className="mi-plan">{isPro ? "Full suite" : `${remaining} free ${remaining === 1 ? "use" : "uses"} left`}</span>
-                {!isPro && <button type="button" className="mi-side-btn solid" onClick={onUpgrade}>Upgrade</button>}
-                <button type="button" className="mi-side-btn" onClick={onSignOut}>Sign out</button>
-              </>
-            ) : (
-              <>
-                <span className="mi-plan">{remaining} free {remaining === 1 ? "use" : "uses"} left</span>
-                <button type="button" className="mi-side-btn solid" onClick={onSignIn}>Sign in</button>
-                <button type="button" className="mi-side-btn" onClick={onUpgrade}>Upgrade</button>
-              </>
-            )}
+            {user && <><span className="mi-side-label">Signed in as</span><span className="mi-email">{user.email}</span></>}
+            {isPro ? <span className="mi-plan">Full suite</span>
+              : Number.isInteger(remaining) && <span className="mi-plan">{remaining} free {remaining === 1 ? "use" : "uses"} left</span>}
+            {!user && (onSignIn
+              ? <button type="button" className="mi-side-btn solid" onClick={onSignIn}>Sign in</button>
+              : <a className="mi-side-btn solid" href={`${APP}/`}>Sign in</a>)}
+            {!isPro && onUpgrade && <button type="button" className={user ? "mi-side-btn solid" : "mi-side-btn"} onClick={onUpgrade}>Upgrade</button>}
+            {user && onSignOut && <button type="button" className="mi-side-btn" onClick={onSignOut}>Sign out</button>}
           </div>
         </div>
       </aside>
@@ -74,7 +68,7 @@ export default function ToolShell({ tool, tag, line, methodSlug, user, isPro, re
           </div>
           <div className="mi-band-actions">
             <MethodLink slug={methodSlug} className="mi-band-btn" />
-            <button type="button" className="mi-band-btn" onClick={onHistory}>History</button>
+            {onHistory && <button type="button" className="mi-band-btn" onClick={onHistory}>History</button>}
           </div>
         </header>
         <div className="mi-body">{children}</div>

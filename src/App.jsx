@@ -1,11 +1,11 @@
-import { useState, useEffect, useId, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
 import ToolShell from "./ToolShell.jsx";
 import SignInModal from "./SignInModal.jsx";
+import {
+  LEVELS, SIGNIN_THEME, displayName, StepHead, TextField, ToggleGroup, CarriedPanel, Reading, SharpenPanel,
+  OutputBox, NextOnRecord, AddedNote, ResultBar, LastFree, UpgradeModal, Drawer, DrawerItem, HowItWorks, ToolFoot,
+} from "./ToolParts.jsx";
 
-// The way back to the app, from the header and from the end of every result.
-const DASHBOARD_URL = "https://app.management-ignition.com/";
-// Delegate Ignite is not sold on its own. Subscriptions and access codes live in the app.
-const SUBSCRIBE_URL = "https://app.management-ignition.com/account";
 // PDF file names: tool, person, then what the work is about, so a saved file says what it is.
 const pdfName = (...parts) => parts
   .map(s => String(s || "").replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 60).trim())
@@ -35,16 +35,6 @@ const supabase = createSuiteClient({
   url: "https://fdiitxhgfytvlbtokbok.supabase.co",
   anonKey: "sb_publishable_JQMFDaTz5g-2ZlitosUTeA_C9B48-Lc",
 });
-
-// The blue look, 8 December 2026. The page is styled by class in tool.css.
-// These values are passed to the shared SignInModal, which styles itself inline.
-const COLORS = { navy: "#1A2233", muted: "#4A5568", text: "#1A2233", border: "#CFD8E3", white: "#ffffff", red: "#B3261E" };
-
-// Names arrive as typed. "joyce adams" shows as "Joyce Adams". Display only.
-const displayName = (s) => String(s || "").trim().split(/\s+/).map(w => w ? w.charAt(0).toUpperCase() + w.slice(1) : w).join(" ");
-
-const FONT = { sans: 'Lato, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif' };
-const SHADOW = "0 18px 44px -24px rgba(11,27,51,0.45)";
 
 const LEVEL_DESCRIPTIONS = [
   { level: 1, label: "Follow precisely", desc: "Do exactly what I say" },
@@ -303,105 +293,19 @@ function LevelMeter({ level, reason, onChange }) {
   );
 }
 
-// The two outputs. `kind` sets the ground: white for the note to send, navy for the manager's own.
-function OutputBox({ kind, label, title, shareTitle, content, children }) {
-  const [copied, setCopied] = useState(false);
-  const [text, setText] = useState(content);
-  useEffect(() => { setText(content); }, [content]);
-  const copy = () => { navigator.clipboard.writeText(text).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000); }); };
-  const emailIt = () => {
-    const subject = encodeURIComponent(`Delegate Ignite: ${shareTitle}`);
-    const body = encodeURIComponent(text);
-    const link = document.createElement("a");
-    link.href = `mailto:?subject=${subject}&body=${body}`;
-    link.target = "_blank";
-    document.body.appendChild(link); link.click(); document.body.removeChild(link);
-  };
-  const shareIt = async () => { if (navigator.share) { try { await navigator.share({ title: `Delegate Ignite: ${shareTitle}`, text }); } catch { emailIt(); } } else { emailIt(); } };
-  const btn = kind === "private" ? "mi-btn on-navy" : "mi-btn";
-  return (
-    <section className={kind === "private" ? "mi-private" : "mi-send"}>
-      <p className="mi-label" style={{ margin: 0 }}>{label}</p>
-      <h3 className="mi-h2" style={{ marginTop: 8 }}>{title}</h3>
-      <textarea className="mi-out" aria-label={shareTitle} value={text} onChange={e => setText(e.target.value)} />
-      <div className="mi-row">
-        <button type="button" className={btn} onClick={copy}>{copied ? "Copied" : "Copy"}</button>
-        <button type="button" className={kind === "private" ? btn : "mi-btn ghost"} onClick={shareIt}>Share</button>
-      </div>
-      {children}
-    </section>
-  );
-}
-
-function TextField({ label, ariaLabel, value, onChange, placeholder, multiline, required }) {
-  const id = useId();
-  const field = { id, value, onChange: e => onChange(e.target.value), placeholder, "aria-label": ariaLabel };
-  return (
-    <div className="mi-field">
-      {label && <label className="mi-label" htmlFor={id}>{label}{required && <span className="mi-req"> *</span>}</label>}
-      {multiline ? <textarea rows={3} {...field} /> : <input type="text" {...field} />}
-    </div>
-  );
-}
-
-function ToggleGroup({ label, value, onChange, options }) {
-  return (
-    <fieldset className="mi-choices">
-      <legend className="mi-label">{label}</legend>
-      <div>
-        {options.map(o => (
-          <button type="button" key={o.value} className="mi-choice" onClick={() => onChange(o.value)} aria-pressed={value === o.value}>{o.label}</button>
-        ))}
-      </div>
-    </fieldset>
-  );
-}
-
-function StepHead({ n, children }) {
-  return <div className="mi-step-head"><span className="mi-step-n" aria-hidden="true">{n}</span><h2 className="mi-h2">{children}</h2></div>;
-}
-
-function UpgradeModal({ onClose, triggered }) {
-  const heading = triggered === "limit" ? `You have used your ${FREE_LIMIT} free delegations`
-    : triggered === "pdf" ? "The branded PDF comes with a subscription"
-    : "Delegate Ignite is part of Management Ignition";
-  return (
-    <div role="dialog" aria-modal="true" aria-label={heading} className="mi-veil">
-      <div className="mi-dialog">
-        <h2 className="mi-h2">{heading}</h2>
-        <p className="mi-text">One Management Ignition subscription opens all five tools, with a record for each person on your team and every guide as a branded PDF. If you have an access code, enter it on the same page.</p>
-        <div className="mi-row">
-          <a href={SUBSCRIBE_URL} target="_blank" rel="noreferrer" className="mi-btn">See subscription options</a>
-          <button type="button" className="mi-btn ghost" onClick={onClose}>Maybe later</button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 function HistoryPanel({ items, error, onClose }) {
   return (
-    <div className="mi-veil side">
-      <div className="mi-drawer" role="dialog" aria-modal="true" aria-label="Saved delegations">
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
-          <h3 className="mi-h2">Saved delegations</h3>
-          <button type="button" className="mi-close" aria-label="Close" onClick={onClose}>×</button>
-        </div>
-        {error && <p role="alert" className="mi-error">{error}</p>}
-        {items.length === 0 ? !error && (
-          <p className="mi-text">No saved delegations yet.</p>
-        ) : items.map(item => (
-          <div key={item.id} className="mi-item">
-            <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}>
-              <strong>{item.task_title || item.taskTitle || "Untitled task"}</strong>
-              <span className="mi-small">{item.date || new Date(item.created_at).toLocaleDateString("en-GB")}</span>
-            </div>
-            <p className="mi-small" style={{ margin: "4px 0 8px" }}>{item.managerName} → {item.delegatee_name || item.delegateeName}</p>
-            {item.delegation_level || item.delegationLevel ? <span className="mi-tag">Level {item.delegation_level || item.delegationLevel}</span> : null}
-          </div>
+    <Drawer title="Saved delegations" onClose={onClose}>
+      {error && <p role="alert" className="mi-error">{error}</p>}
+      {items.length === 0 ? !error && <p className="mi-text">No saved delegations yet.</p>
+        : items.map(item => (
+          <DrawerItem key={item.id} title={item.task_title || item.taskTitle || "Untitled task"}
+            date={item.date || new Date(item.created_at).toLocaleDateString("en-GB")}
+            line={`${item.managerName} → ${item.delegatee_name || item.delegateeName}`}>
+            {(item.delegation_level || item.delegationLevel) && <span className="mi-tag">Level {item.delegation_level || item.delegationLevel}</span>}
+          </DrawerItem>
         ))}
-      </div>
-    </div>
+    </Drawer>
   );
 }
 
@@ -970,7 +874,6 @@ CRITICAL FORMATTING RULES: no exceptions:
   const signOut = async () => { await supabase.auth.signOut(); setUser(null); setIsPro(false); };
   const remaining = isPro ? null : Math.max(0, FREE_LIMIT - usageCount);
 
-  const LEVELS = [{ value: "Low", label: "Low" }, { value: "Medium", label: "Medium" }, { value: "High", label: "High" }];
   const typedName = result?.delegateeName || form.delegateeName;
   const onTeam = person || teamMatch;
   const canSave = Boolean(user && splitName(typedName));
@@ -991,25 +894,16 @@ CRITICAL FORMATTING RULES: no exceptions:
       onSignOut={signOut}
       onUpgrade={upgrade("manual")}
     >
-      {showUpgrade && <UpgradeModal onClose={() => setShowUpgrade(false)} triggered={upgradeTrigger} />}
+      {showUpgrade && <UpgradeModal toolName="Delegate Ignite" limitHeading={`You have used your ${FREE_LIMIT} free delegations`} onClose={() => setShowUpgrade(false)} triggered={upgradeTrigger} />}
       {showHistory && <HistoryPanel items={history} error={historyError} onClose={() => setShowHistory(false)} />}
-      {showAuth && <SignInModal toolName="Delegate Ignite" supabase={supabase} theme={{ COLORS, FONT, SHADOW, danger: COLORS.red }} onClose={() => setShowAuth(false)} />}
+      {showAuth && <SignInModal toolName="Delegate Ignite" supabase={supabase} theme={SIGNIN_THEME} onClose={() => setShowAuth(false)} />}
 
       {carryError && <p role="alert" className="mi-alert">{carryError}</p>}
 
       <section className="mi-panel">
         <StepHead n="1">The task and the person</StepHead>
         <div className="mi-stack">
-          {carried && (
-            <div className="mi-tint">
-              {carried.from.person_id
-                ? <a href={personRecordUrl(carried.from.person_id)} className="mi-label" style={{ margin: 0 }}>{fromLine(carried.from, person?.first_name)}</a>
-                : <span className="mi-label" style={{ margin: 0 }}>{fromLine(carried.from, person?.first_name)}</span>}
-              <dl>
-                {carried.items.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
-              </dl>
-            </div>
-          )}
+          <CarriedPanel carried={carried} firstName={person?.first_name} />
           <div className="mi-two">
             <TextField label="Manager name" value={form.managerName} onChange={f("managerName")} placeholder="Your name" required />
             <TextField label="Delegatee name" value={form.delegateeName} onChange={f("delegateeName")} placeholder="Their name" required />
@@ -1036,12 +930,7 @@ CRITICAL FORMATTING RULES: no exceptions:
           <ToggleGroup label={"Confidence level" + (carried?.confidence ? ` (from the ${carried.noun}: still true?)` : "")} value={form.confidenceLevel} onChange={f("confidenceLevel")} options={LEVELS} />
         </div>
         {cadence && (
-          <div className="mi-tint" style={{ marginTop: 24 }}>
-            <p className="mi-label" style={{ margin: "0 0 4px" }}>Suggested check-in cadence</p>
-            <p className="mi-h3" style={{ color: "inherit" }}>{cadence.frequency}</p>
-            <p className="mi-text" style={{ marginTop: 6 }}>{cadence.format}</p>
-            <p className="mi-text" style={{ marginTop: 6 }}>{cadence.rationale}</p>
-          </div>
+          <div style={{ marginTop: 24 }}><Reading label="Suggested check-in cadence" title={cadence.frequency} lines={[cadence.format, cadence.rationale]} /></div>
         )}
       </section>
 
@@ -1062,27 +951,15 @@ CRITICAL FORMATTING RULES: no exceptions:
               {loading ? "Generating your delegation guide..." : "Generate delegation guide"}
             </button>
           </div>
-          {!isPro && remaining <= 1 && !loading && (
-            <p className="mi-small">
-              {remaining === 0 ? "You've used all free delegations." : "Last free delegation."}{" "}
-              <button type="button" className="mi-link" onClick={upgrade("limit")}>Upgrade for unlimited access.</button>
-            </p>
-          )}
+          {!isPro && remaining <= 1 && !loading && <LastFree remaining={remaining} noun="delegation" onUpgrade={upgrade("limit")} />}
         </div>
       </section>
 
       {/* Goal sharpening */}
       {goalCheck && !goalAccepted && (
-        <section className="mi-ask">
-          <h2 className="mi-h2">Your goal needs sharpening</h2>
-          <p className="mi-text" style={{ margin: "8px 0 20px" }}>{goalCheck.reason}</p>
-          <label className="mi-label" htmlFor="sharpened-goal">Suggested rewrite. Edit it if you need to.</label>
-          <textarea id="sharpened-goal" className="mi-input" value={sharpenedGoal} onChange={e => setSharpenedGoal(e.target.value)} rows={4} />
-          <div className="mi-row" style={{ marginTop: 18 }}>
-            <button type="button" className="mi-btn" onClick={() => { setGoalAccepted(true); runGenerate(sharpenedGoal); }}>Use this and generate the guide</button>
-            <button type="button" className="mi-btn ghost" onClick={() => { setGoalCheck(null); setGoalAccepted(true); setSharpenedGoal(form.taskDescription); runGenerate(form.taskDescription); }}>Keep my original wording</button>
-          </div>
-        </section>
+        <SharpenPanel title="Your goal needs sharpening" reason={goalCheck.reason} value={sharpenedGoal} onChange={setSharpenedGoal}
+          onUse={() => { setGoalAccepted(true); runGenerate(sharpenedGoal); }}
+          onKeep={() => { setGoalCheck(null); setGoalAccepted(true); setSharpenedGoal(form.taskDescription); runGenerate(form.taskDescription); }} />
       )}
 
       {/* Results */}
@@ -1094,8 +971,8 @@ CRITICAL FORMATTING RULES: no exceptions:
           {showPicker && <LevelPicker current={Number(result.delegationLevel)} onPick={pickLevel} onCancel={() => setShowPicker(false)} />}
 
           <div className="mi-two outputs">
-            <OutputBox kind="send" label={`For ${shortName} · ready to send`} title="Briefing note" shareTitle={`Briefing note for ${displayName(result.delegateeName)}`} content={result.briefingNote} />
-            <OutputBox kind="private" label="For you · private" title="Your coaching notes" shareTitle="Advice for the delegator" content={result.delegationAdvice}>
+            <OutputBox toolName="Delegate Ignite" kind="send" label={`For ${shortName} · ready to send`} title="Briefing note" shareTitle={`Briefing note for ${displayName(result.delegateeName)}`} content={result.briefingNote} />
+            <OutputBox toolName="Delegate Ignite" kind="private" label="For you · private" title="Your coaching notes" shareTitle="Advice for the delegator" content={result.delegationAdvice}>
               {result.cadence && <CadenceCard cadence={result.cadence} taskTitle={result.taskTitle} delegateeName={result.delegateeName} managerName={result.managerName} />}
             </OutputBox>
           </div>
@@ -1103,62 +980,29 @@ CRITICAL FORMATTING RULES: no exceptions:
           {error && <p role="alert" className="mi-error">{error}</p>}
 
           {canSave && (
-            <section className="mi-next" data-tool="feedback">
-              <div>
-                <p className="mi-label tool" style={{ margin: 0 }}>Next on {shortName}&rsquo;s record</p>
-                <p className="mi-h3" style={{ marginTop: 6, fontSize: 20 }}>Feedback, once the work is under way.</p>
-              </div>
-              <div className="mi-row">
-                <button type="button" className={saveState === "saved" ? "mi-btn done" : "mi-btn ghost"} onClick={saveToPerson} disabled={saveState !== "idle"}>
-                  {saveState === "saved" ? `Saved to ${shortName}'s record` : saveState === "saving" ? "Saving..." : onTeam ? `Save to ${shortName}'s record` : `Add ${shortName} to your team and save`}
-                </button>
-                <button type="button" className="mi-btn" onClick={handOver} disabled={handOverState !== "idle" || saveState === "saving"}>
-                  {handOverState === "idle" ? "Give feedback on how it went" : "Saving..."}
-                </button>
-              </div>
-            </section>
+            <NextOnRecord tool="feedback" name={shortName} onTeam={onTeam} line="Feedback, once the work is under way."
+              saveState={saveState} onSave={saveToPerson} handOverState={handOverState} onHandOver={handOver} action="Give feedback on how it went" />
           )}
-          {addedPerson && saveState === "saved" && (
-            <p className="mi-text">
-              {addedPerson.first_name} is now on your team. <a href={personRecordUrl(addedPerson.id)} className="mi-link">Open {addedPerson.first_name}&rsquo;s record</a> to add their role and what they respond to. Every tool reads it.
-            </p>
-          )}
+          {addedPerson && saveState === "saved" && <AddedNote person={addedPerson} />}
 
-          <section className="mi-panel" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 16 }}>
-            <p className="mi-text">Both outputs are editable. Adjust to fit your voice before sharing.</p>
-            <div className="mi-row">
-              <button type="button" className="mi-btn ghost" onClick={downloadPdf} disabled={downloadingPdf}>
-                {downloadingPdf ? "Preparing PDF..." : (isPro ? "Download PDF" : "Download PDF (Pro)")}
-              </button>
-              <button type="button" className="mi-btn ghost" onClick={resetAll}>New delegation</button>
-              <a href={DASHBOARD_URL} className="mi-btn ghost">Back to dashboard</a>
-            </div>
-          </section>
+          <ResultBar note="Both outputs are editable. Adjust to fit your voice before sharing.">
+            <button type="button" className="mi-btn ghost" onClick={downloadPdf} disabled={downloadingPdf}>
+              {downloadingPdf ? "Preparing PDF..." : (isPro ? "Download PDF" : "Download PDF (Pro)")}
+            </button>
+            <button type="button" className="mi-btn ghost" onClick={resetAll}>New delegation</button>
+          </ResultBar>
         </div>
       )}
 
-      {/* How it works */}
       {!result && !loading && (
-        <section>
-          <h2 className="mi-label">How it works</h2>
-          <div className="mi-three">
-            {[{ title: "Describe the task", desc: "Tell us what you're delegating and to whom." }, { title: "Profile the person", desc: "Skill level and confidence shape the right approach." }, { title: "Get your guide", desc: "Receive a delegation plan and a ready briefing note." }].map(s => (
-              <div key={s.title} style={{ borderTop: "4px solid var(--tool)", paddingTop: 12 }}>
-                <h3 className="mi-h3">{s.title}</h3>
-                <p className="mi-text" style={{ marginTop: 4 }}>{s.desc}</p>
-              </div>
-            ))}
-          </div>
-        </section>
+        <HowItWorks steps={[
+          ["Describe the task", "Tell us what you're delegating and to whom."],
+          ["Profile the person", "Skill level and confidence shape the right approach."],
+          ["Get your guide", "Receive a delegation plan and a ready briefing note."],
+        ]} />
       )}
 
-      <footer className="mi-foot">
-        <p>
-          Delegate Ignite, part of <a href="https://management-ignition.com">Management Ignition</a>
-          {!isPro && <> · {remaining} free {remaining === 1 ? "use" : "uses"} remaining · <button type="button" className="mi-link" onClick={upgrade("manual")}>Upgrade</button></>}
-          {isPro && <> · Pro, unlimited access</>}
-        </p>
-      </footer>
+      <ToolFoot toolName="Delegate Ignite" isPro={isPro} remaining={remaining} onUpgrade={upgrade("manual")} />
     </ToolShell>
   );
 }

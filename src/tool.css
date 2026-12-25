@@ -1,7 +1,7 @@
 /* The blue look, inside a tool. Loaded AFTER index.css.
    Source of truth: claude/Design_Pattern_Blue_2026-12-08.md in the Management Ignite project.
    The tool's own colour takes over from the brand blue: data-tool on the shell sets it.
-   This file and ToolShell.jsx are identical in all five tools: change one, change all. */
+   This file, ToolShell.jsx and ToolParts.jsx are identical in all five tools: change one, change all. */
 
 :root {
   --navy-1: #0B1B33;
@@ -60,7 +60,7 @@ p.mi-side-label { margin-left: 14px; }
 .mi-who .mi-side-label { margin: 0; }
 .mi-email { font-size: 14px; color: #fff; overflow-wrap: anywhere; }
 .mi-plan { font-size: 14px; color: var(--on-navy); }
-.mi-side-btn { min-height: 44px; background: transparent; color: #fff; border: 2px solid var(--on-navy-label); font-family: var(--font-label); font-weight: 700; font-size: 12px; letter-spacing: 0.4px; text-transform: uppercase; cursor: pointer; }
+.mi-side-btn { min-height: 44px; background: transparent; color: #fff; border: 2px solid var(--on-navy-label); font-family: var(--font-label); font-weight: 700; font-size: 12px; letter-spacing: 0.4px; text-transform: uppercase; cursor: pointer; display: flex; align-items: center; justify-content: center; text-decoration: none; }
 .mi-side-btn:hover { border-color: #fff; }
 .mi-side-btn.solid { background: var(--tool); border-color: var(--tool); }
 
@@ -100,7 +100,25 @@ p.mi-side-label { margin-left: 14px; }
 .mi-choice:hover { border-color: var(--tool); }
 .mi-choice[aria-pressed="true"] { background: var(--tool); border-color: var(--tool); color: #fff; }
 .mi-check { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 15px; color: var(--ink-2); cursor: pointer; }
-.mi-check input { width: 20px; height: 20px; accent-color: var(--tool); }
+.mi-check input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--tool); }
+
+.mi-hint { font-size: 15px; line-height: 1.55; color: var(--muted); margin: 0 0 10px; }
+select.mi-input { padding-right: 10px; }
+
+/* Choices that are sentences or cards */
+.mi-choices.wide > div { grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); align-items: stretch; }
+.mi-choices.wide .mi-choice, .level-pick .mi-choice { text-align: left; padding: 10px 14px; text-transform: none; letter-spacing: 0; font-size: 14px; line-height: 1.4; }
+.mi-choice strong { display: block; font-size: 15px; font-weight: 700; }
+.mi-choice span { display: block; font-family: var(--font-sans); font-weight: 400; font-size: 15px; line-height: 1.45; margin-top: 4px; }
+.level-pick { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 8px; }
+
+/* Rows to tick or review */
+.mi-line { display: flex; gap: 12px; align-items: flex-start; background: #fff; border: 1px solid var(--rule); padding: 12px 14px; margin-top: 8px; font-size: 15px; line-height: 1.5; color: var(--ink-2); cursor: pointer; }
+.mi-line input { width: 20px; height: 20px; min-height: 0; flex: none; margin-top: 1px; accent-color: var(--tool); }
+.mi-line strong { display: block; color: var(--ink-1); }
+.mi-line span span { display: block; }
+.mi-late { color: var(--danger); font-weight: 700; }
+.mi-record { border: 1px solid var(--rule); border-left: 6px solid var(--tool); padding: 14px 16px; margin-top: 10px; display: flex; flex-direction: column; gap: 10px; }
 
 /* Buttons */
 .mi-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 8px 18px; background: var(--tool); color: #fff; border: 2px solid var(--tool); font-family: var(--font-label); font-weight: 700; font-size: 13px; line-height: 1.3; letter-spacing: 0.4px; text-transform: uppercase; text-align: center; text-decoration: none; cursor: pointer; }
@@ -133,6 +151,11 @@ p.mi-side-label { margin-left: 14px; }
 .mi-navy .mi-text, .mi-private .mi-text { color: var(--on-navy); }
 .mi-level { display: flex; align-items: baseline; gap: 18px; flex-wrap: wrap; font-family: var(--font-head); font-weight: 700; font-size: 24px; line-height: 1.25; color: #fff; margin: 12px 0 0; }
 .mi-level strong { font-weight: 800; font-size: 64px; line-height: 1; letter-spacing: -0.02em; }
+.mi-big { font-family: var(--font-head); font-weight: 800; font-size: 44px; line-height: 1.1; letter-spacing: -0.02em; color: #fff; margin: 10px 0 0; }
+.mi-lead { font-family: var(--font-head); font-weight: 700; font-size: 24px; line-height: 1.4; color: #fff; margin: 10px 0 0; max-width: 860px; }
+.mi-inset { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 12px; margin-top: 24px; }
+.mi-inset > div { background: var(--navy-2); padding: 18px 20px; }
+.mi-inset .mi-h3 { color: #fff; }
 .mi-scale { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 6px; margin-top: 26px; }
 .mi-scale span { background: var(--navy-2); color: #B9C6DD; text-align: center; padding: 13px 0; font-family: var(--font-label); font-weight: 700; font-size: 15px; line-height: 20px; }
 .mi-scale span.on { background: var(--bright); color: var(--navy-1); outline: 3px solid #fff; }
@@ -149,6 +172,20 @@ p.mi-side-label { margin-left: 14px; }
 .mi-private .mi-out { font-size: 16px; color: var(--on-navy); background: var(--navy-2); border-color: var(--navy-rule); }
 .mi-shell .mi-private .mi-out:focus { border-color: var(--light) !important; }
 .mi-cadence { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--navy-rule); }
+
+.mi-guide { margin-top: 16px; }
+.mi-guide > div + div { margin-top: 18px; }
+.mi-guide .mi-h3 { font-size: 17px; }
+.mi-guide .mi-text { margin-top: 4px; white-space: pre-line; }
+.mi-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; }
+.mi-saved { font-size: 16px; font-weight: 700; color: var(--ok); margin: 0; }
+
+/* Meeting: before and after */
+.mi-stages { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.mi-stage { min-height: 76px; padding: 12px 20px; display: flex; align-items: center; gap: 16px; text-align: left; background: #fff; color: var(--ink-1); border: 2px solid var(--field); cursor: pointer; font-family: var(--font-sans); font-size: 15px; }
+.mi-stage strong { display: block; font-family: var(--font-label); font-size: 14px; letter-spacing: 0.4px; text-transform: uppercase; }
+.mi-stage[aria-pressed="true"] { background: var(--tool); border-color: var(--tool); color: #fff; }
+.mi-stage .mi-step-n { color: inherit; }
 
 /* The next step on the record: in the next tool's colour (set data-tool on this element) */
 .mi-next { background: #fff; border-left: 8px solid var(--tool); padding: 24px 30px; display: flex; justify-content: space-between; align-items: center; gap: 20px; flex-wrap: wrap; }
@@ -210,6 +247,9 @@ p.mi-side-label { margin-left: 14px; }
   .mi-scale { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .mi-level strong { font-size: 48px; }
   .mi-level { font-size: 20px; }
+  .mi-big { font-size: 34px; }
+  .mi-lead { font-size: 20px; }
+  .mi-stage { padding: 10px 12px; gap: 10px; }
   .mi-out { height: 440px; }
   .mi-next .mi-row, .mi-next .mi-btn, .mi-btn.main { width: 100%; }
 }
@@ -217,6 +257,12 @@ p.mi-side-label { margin-left: 14px; }
   .mi-btn, .mi-choice, .mi-band-btn { transition: background 0.15s, border-color 0.15s, color 0.15s; }
 }
 
-/* Delegate: the ten levels to choose from */
-.level-pick { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 8px; }
-.level-pick .mi-choice { text-align: left; padding: 8px 14px; text-transform: none; letter-spacing: 0; font-size: 14px; }
+/* Meeting: reviewing actions at the close */
+.mi-outcomes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.mi-date { width: auto; }
+.mi-tag.ok { background: var(--ok); }
+.mi-date { min-width: 170px; }
+
+/* An output on its own row, such as the goal template, is a short one */
+.mi-stack > .mi-send > .mi-out, .mi-stack > .mi-private > .mi-out { height: 320px; }
+@media (max-width: 640px) { .mi-outcomes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
