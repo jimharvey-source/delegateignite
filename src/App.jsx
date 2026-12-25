@@ -1,5 +1,5 @@
-import { useState, useEffect, useRef } from "react";
-import MethodLink from "./MethodLink.jsx";
+import { useState, useEffect, useId, useRef } from "react";
+import ToolShell from "./ToolShell.jsx";
 import SignInModal from "./SignInModal.jsx";
 
 // The way back to the app, from the header and from the end of every result.
@@ -36,40 +36,15 @@ const supabase = createSuiteClient({
   anonKey: "sb_publishable_JQMFDaTz5g-2ZlitosUTeA_C9B48-Lc",
 });
 
-// Management Ignition design system, 4 October 2026. Same names, new values.
-// Teal (accent) is the method speaking: never a button fill, never a link.
-// The tool colour is an identity mark only: the 3px top line and the dot.
-const COLORS = {
-  navy: "#1b2a4a",        // ink: headlines, primary buttons
-  navyMid: "#2a3d63",     // ink-2: body copy
-  blue: "#2a3d63",
-  blueLight: "#eef2f6",
-  teal: "#0e7c7b",        // accent
-  tealLight: "#e9f3f3",   // accent-soft; text on it is ink
-  slate: "#5d6b7f",
-  slateLight: "#f6f8fb",  // canvas
-  border: "#e2e7ee",      // rule
-  text: "#1b2a4a",
-  muted: "#5d6b7f",
-  white: "#ffffff",
-  amber: "#8a5300",       // warn
-  amberLight: "#fff3e0",
-  red: "#b3261e",         // danger
-  green: "#1e6b45",
-  greenLight: "#e8f4ec",
-  canvas: "#f6f8fb",
-  sunk: "#eef2f6",
-  tool: "#0077b6",        // Delegate Ignite
-};
+// The blue look, 8 December 2026. The page is styled by class in tool.css.
+// These values are passed to the shared SignInModal, which styles itself inline.
+const COLORS = { navy: "#1A2233", muted: "#4A5568", text: "#1A2233", border: "#CFD8E3", white: "#ffffff", red: "#B3261E" };
 
 // Names arrive as typed. "joyce adams" shows as "Joyce Adams". Display only.
 const displayName = (s) => String(s || "").trim().split(/\s+/).map(w => w ? w.charAt(0).toUpperCase() + w.slice(1) : w).join(" ");
 
-const FONT = {
-  sans: '"Instrument Sans", -apple-system, "SF Pro Text", "Segoe UI", Helvetica, Arial, sans-serif',
-  spoken: 'Fraunces, "Iowan Old Style", Georgia, serif',
-};
-const SHADOW = "0 1px 2px rgba(27,42,74,0.05), 0 18px 44px -28px rgba(27,42,74,0.30)";
+const FONT = { sans: 'Lato, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif' };
+const SHADOW = "0 18px 44px -24px rgba(11,27,51,0.45)";
 
 const LEVEL_DESCRIPTIONS = [
   { level: 1, label: "Follow precisely", desc: "Do exactly what I say" },
@@ -241,32 +216,18 @@ function saveLocalDelegation(data) {
 }
 
 // ── UI Components ───────────────────────────────────────────────────────────
-function Badge({ color, children }) {
-  const styles = { blue: { bg: COLORS.sunk, text: COLORS.navyMid }, teal: { bg: COLORS.tealLight, text: COLORS.navy }, amber: { bg: COLORS.amberLight, text: COLORS.amber }, green: { bg: COLORS.greenLight, text: COLORS.green } };
-  const s = styles[color] || styles.blue;
-  return <span style={{ background: s.bg, color: s.text, fontSize: 12, fontWeight: 600, padding: "3px 10px", borderRadius: 999, letterSpacing: "0.01em", fontFamily: FONT.sans }}>{children}</span>;
-}
-
 function CadenceCard({ cadence, taskTitle, delegateeName, managerName }) {
   if (!cadence) return null;
   const canSchedule = !cadence.frequency.toLowerCase().includes("completion");
   return (
-    <div style={{ background: COLORS.tealLight, borderRadius: 10, padding: "20px 24px", marginBottom: 20 }}>
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12, flexWrap: "wrap", gap: 10 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <div>
-            <p style={{ fontSize: 13, fontWeight: 600, color: COLORS.navy, letterSpacing: "0.01em", margin: "0 0 2px" }}>Recommended cadence</p>
-            <p style={{ fontSize: 16, fontWeight: 700, color: COLORS.navy, margin: 0 }}>{cadence.frequency}</p>
-          </div>
-        </div>
-        {canSchedule && (
-          <button onClick={() => generateICS({ taskTitle, delegateeName, managerName, cadence })} style={{ display: "flex", alignItems: "center", minHeight: 40, padding: "0 18px", background: COLORS.navy, color: "#fff", border: "none", borderRadius: 10, fontSize: 14, fontWeight: 600, cursor: "pointer", fontFamily: FONT.sans, whiteSpace: "nowrap" }}>
-            Add to calendar
-          </button>
-        )}
-      </div>
-      <p style={{ fontSize: 13, color: COLORS.text, lineHeight: 1.6, margin: "0 0 8px", fontFamily: FONT.sans }}><strong>Format:</strong> {cadence.format}</p>
-      <p style={{ fontSize: 13, color: COLORS.navyMid, lineHeight: 1.6, margin: 0, fontFamily: FONT.sans }}>{cadence.rationale}</p>
+    <div className="mi-cadence">
+      <p className="mi-label">Recommended cadence</p>
+      <h3 className="mi-h3">{cadence.frequency}</h3>
+      <p className="mi-text" style={{ marginTop: 10 }}><strong>Format:</strong> {cadence.format}</p>
+      <p className="mi-text" style={{ marginTop: 8 }}>{cadence.rationale}</p>
+      {canSchedule && (
+        <button type="button" className="mi-btn on-navy" style={{ marginTop: 16 }} onClick={() => generateICS({ taskTitle, delegateeName, managerName, cadence })}>Add to calendar</button>
+      )}
     </div>
   );
 }
@@ -288,14 +249,14 @@ const NEGLECT_WORDS = "Low challenge with high support is comfortable. It's also
 
 function Notice({ notice, onKeep, onChange }) {
   return (
-    <div role="note" style={{ background: COLORS.tealLight || "#e9f3f3", borderRadius: 10, padding: "16px 20px", margin: "-8px 0 20px", fontFamily: FONT.sans }}>
-      <p style={{ fontSize: 15, lineHeight: 1.55, color: COLORS.navy, margin: 0 }}>
+    <div role="note" className="mi-ask">
+      <p className="mi-text" style={{ fontSize: 17 }}>
         {notice.text}
-        {notice.source && <span style={{ color: COLORS.navyMid }}> From <em>{notice.source}</em>.</span>}
+        {notice.source && <span> From <em>{notice.source}</em>.</span>}
       </p>
-      <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 12 }}>
-        <button onClick={onChange} style={{ minHeight: 40, padding: "0 18px", background: COLORS.navy, color: "#fff", border: "none", borderRadius: 10, fontSize: 14, fontWeight: 600, cursor: "pointer", fontFamily: FONT.sans }}>Change the level</button>
-        <button onClick={onKeep} style={{ minHeight: 40, padding: "0 18px", background: COLORS.white, color: COLORS.navy, border: `1px solid ${COLORS.border}`, borderRadius: 10, fontSize: 14, fontWeight: 600, cursor: "pointer", fontFamily: FONT.sans }}>Keep it</button>
+      <div className="mi-row" style={{ marginTop: 16 }}>
+        <button type="button" className="mi-btn" onClick={onChange}>Change the level</button>
+        <button type="button" className="mi-btn ghost" onClick={onKeep}>Keep it</button>
       </div>
     </div>
   );
@@ -303,104 +264,101 @@ function Notice({ notice, onKeep, onChange }) {
 
 function LevelPicker({ current, onPick, onCancel }) {
   return (
-    <div style={{ background: COLORS.white, border: `1px solid ${COLORS.border}`, borderRadius: 10, padding: "16px 20px", fontFamily: FONT.sans }}>
-      <p style={{ fontSize: 13, fontWeight: 600, color: COLORS.muted, margin: "0 0 4px" }}>Choose the level</p>
-      <p style={{ fontSize: 14, lineHeight: "20px", color: COLORS.navyMid, margin: "0 0 12px" }}>Your notes and the briefing note are written again at the level you choose.</p>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: 8 }}>
+    <div className="mi-panel">
+      <h3 className="mi-h3">Choose the level</h3>
+      <p className="mi-text" style={{ margin: "6px 0 16px" }}>Your notes and the briefing note are written again at the level you choose.</p>
+      <div className="level-pick">
         {LEVEL_DESCRIPTIONS.map((l) => (
-          <button key={l.level} onClick={() => onPick(l.level)} aria-pressed={l.level === current} style={{ textAlign: "left", minHeight: 44, padding: "8px 14px", border: `1px solid ${l.level === current ? COLORS.navy : COLORS.border}`, boxShadow: l.level === current ? `inset 0 0 0 1px ${COLORS.navy}` : "none", borderRadius: 10, background: l.level === current ? COLORS.sunk : COLORS.white, color: COLORS.navy, fontSize: 14, fontWeight: l.level === current ? 600 : 400, cursor: "pointer", fontFamily: FONT.sans }}>
+          <button type="button" key={l.level} className="mi-choice" onClick={() => onPick(l.level)} aria-pressed={l.level === current}>
             {l.level}: {l.label}
           </button>
         ))}
       </div>
-      <button onClick={onCancel} style={{ marginTop: 12, background: "none", border: "none", padding: 0, color: COLORS.navyMid, fontSize: 14, textDecoration: "underline", textUnderlineOffset: 4, cursor: "pointer", fontFamily: FONT.sans }}>Cancel</button>
+      <button type="button" className="mi-btn ghost" style={{ marginTop: 16 }} onClick={onCancel}>Cancel</button>
     </div>
   );
 }
 
-function LevelMeter({ level, reason }) {
+function LevelMeter({ level, reason, onChange }) {
   if (!level) return null;
   const lvl = parseInt(level);
   const info = LEVEL_DESCRIPTIONS[lvl - 1];
-  const pct = (lvl / 10) * 100;
-  const color = COLORS.teal;
   return (
-    <div style={{ background: COLORS.white, borderRadius: 10, padding: "20px 24px", border: `1px solid ${COLORS.border}`, marginBottom: 20 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 12 }}>
-        <div>
-          <p style={{ fontSize: 13, fontWeight: 600, color: COLORS.muted, letterSpacing: "0.01em", margin: "0 0 4px" }}>Delegation level</p>
-          <p style={{ fontSize: 22, fontWeight: 600, letterSpacing: "-0.01em", color: COLORS.navy, margin: 0 }}>Level {lvl}: {info?.label}</p>
-        </div>
-        <div style={{ background: COLORS.navy, color: "#fff", fontSize: 26, fontWeight: 600, width: 52, height: 52, borderRadius: 10, display: "flex", alignItems: "center", justifyContent: "center" }}>{lvl}</div>
+    <section className="mi-navy">
+      <p className="mi-label" style={{ margin: 0 }}>Delegation level</p>
+      <h3 className="mi-level"><strong>Level {lvl}</strong> <span>{info?.label}</span></h3>
+      <div className="mi-scale" role="img" aria-label={`Scale from 1 to 10. Level ${lvl} is chosen.`}>
+        {LEVEL_DESCRIPTIONS.map((l) => <span key={l.level} className={l.level === lvl ? "on" : undefined}>{l.level}</span>)}
       </div>
-      <div style={{ background: COLORS.sunk, borderRadius: 999, height: 6, overflow: "hidden" }}>
-        <div style={{ width: `${pct}%`, height: "100%", background: color, borderRadius: 4, transition: "width 0.6s ease" }} />
-      </div>
-      <p style={{ fontSize: 13, color: COLORS.muted, margin: "8px 0 0" }}>{info?.desc}</p>
+      <div className="mi-scale-ends" aria-hidden="true"><span>{LEVEL_DESCRIPTIONS[0].label}</span><span>{LEVEL_DESCRIPTIONS[9].label}</span></div>
+      <p className="mi-text" style={{ marginTop: 20, fontSize: 17 }}>{info?.desc}</p>
       {reason && (
-        <div style={{ marginTop: 16, paddingTop: 14, borderTop: `1px solid ${COLORS.border}` }}>
-          <p style={{ fontSize: 13, fontWeight: 600, letterSpacing: "0.01em", color: COLORS.muted, margin: "0 0 4px", fontFamily: FONT.sans }}>Why this level</p>
-          <p style={{ fontSize: 15, lineHeight: 1.55, color: COLORS.navyMid, margin: 0, fontFamily: FONT.sans }}>{reason}</p>
+        <div style={{ marginTop: 18 }}>
+          <p className="mi-label" style={{ margin: "0 0 4px" }}>Why this level</p>
+          <p className="mi-text" style={{ fontSize: 17, maxWidth: 820 }}>{reason}</p>
         </div>
       )}
-    </div>
+      {onChange && <button type="button" className="mi-btn on-navy" style={{ marginTop: 22 }} onClick={onChange}>Change the level</button>}
+    </section>
   );
 }
 
-function OutputBox({ title, content, badge, spoken }) {
+// The two outputs. `kind` sets the ground: white for the note to send, navy for the manager's own.
+function OutputBox({ kind, label, title, shareTitle, content, children }) {
   const [copied, setCopied] = useState(false);
   const [text, setText] = useState(content);
   useEffect(() => { setText(content); }, [content]);
   const copy = () => { navigator.clipboard.writeText(text).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000); }); };
   const emailIt = () => {
-    const subject = encodeURIComponent(`Delegate Ignite: ${title}`);
+    const subject = encodeURIComponent(`Delegate Ignite: ${shareTitle}`);
     const body = encodeURIComponent(text);
     const link = document.createElement("a");
     link.href = `mailto:?subject=${subject}&body=${body}`;
     link.target = "_blank";
     document.body.appendChild(link); link.click(); document.body.removeChild(link);
   };
-  const shareIt = async () => { if (navigator.share) { try { await navigator.share({ title: `Delegate Ignite: ${title}`, text }); } catch { emailIt(); } } else { emailIt(); } };
+  const shareIt = async () => { if (navigator.share) { try { await navigator.share({ title: `Delegate Ignite: ${shareTitle}`, text }); } catch { emailIt(); } } else { emailIt(); } };
+  const btn = kind === "private" ? "mi-btn on-navy" : "mi-btn";
   return (
-    <div style={{ background: COLORS.white, border: `1px solid ${COLORS.border}`, borderRadius: 10, overflow: "hidden", marginBottom: 16 }}>
-      <div style={{ padding: "14px 20px", borderBottom: `1px solid ${COLORS.border}`, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap", background: COLORS.white }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <span style={{ fontSize: 16, fontWeight: 600, color: COLORS.navy }}>{title}</span>
-          {badge && <Badge color={badge.color}>{badge.label}</Badge>}
-        </div>
-        <div style={{ display: "flex", gap: 8 }}>
-          <button onClick={copy} style={{ fontSize: 13, minHeight: 36, padding: "0 14px", border: `1px solid ${COLORS.border}`, borderRadius: 10, background: copied ? COLORS.greenLight : COLORS.white, color: copied ? COLORS.green : COLORS.navy, cursor: "pointer", fontWeight: 500, fontFamily: FONT.sans }}>{copied ? "Copied" : "Copy"}</button>
-          <button onClick={shareIt} style={{ fontSize: 13, minHeight: 36, padding: "0 14px", border: `1px solid ${COLORS.border}`, borderRadius: 10, background: COLORS.white, color: COLORS.navy, cursor: "pointer", fontWeight: 500, fontFamily: FONT.sans }}>Share</button>
-        </div>
+    <section className={kind === "private" ? "mi-private" : "mi-send"}>
+      <p className="mi-label" style={{ margin: 0 }}>{label}</p>
+      <h3 className="mi-h2" style={{ marginTop: 8 }}>{title}</h3>
+      <textarea className="mi-out" aria-label={shareTitle} value={text} onChange={e => setText(e.target.value)} />
+      <div className="mi-row">
+        <button type="button" className={btn} onClick={copy}>{copied ? "Copied" : "Copy"}</button>
+        <button type="button" className={kind === "private" ? btn : "mi-btn ghost"} onClick={shareIt}>Share</button>
       </div>
-      <textarea value={text} onChange={e => setText(e.target.value)} style={spoken
-        ? { width: "100%", minHeight: 320, padding: "24px 28px", border: "none", outline: "none", resize: "vertical", fontSize: 19, lineHeight: "30px", color: COLORS.navy, fontFamily: FONT.spoken, fontVariationSettings: '"SOFT" 0, "WONK" 0', fontWeight: 400, boxSizing: "border-box", background: COLORS.white }
-        : { width: "100%", minHeight: 280, padding: "20px 24px", border: "none", outline: "none", resize: "vertical", fontSize: 15, lineHeight: 1.65, color: COLORS.navyMid, fontFamily: FONT.sans, boxSizing: "border-box", background: COLORS.white }} />
-    </div>
+      {children}
+    </section>
   );
 }
 
-function TextField({ label, value, onChange, placeholder, multiline, required }) {
-  const style = { width: "100%", minHeight: 44, padding: "10px 16px", border: `1px solid ${COLORS.border}`, borderRadius: 10, fontSize: 15, color: COLORS.text, background: COLORS.white, boxSizing: "border-box", fontFamily: FONT.sans };
+function TextField({ label, ariaLabel, value, onChange, placeholder, multiline, required }) {
+  const id = useId();
+  const field = { id, value, onChange: e => onChange(e.target.value), placeholder, "aria-label": ariaLabel };
   return (
-    <div style={{ marginBottom: 16 }}>
-      {label && <label style={{ display: "block", fontSize: 13, fontWeight: 600, letterSpacing: "0.01em", color: COLORS.muted, marginBottom: 8 }}>{label}{required && <span style={{ color: COLORS.red }}> *</span>}</label>}
-      {multiline ? <textarea value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder} rows={3} style={{ ...style, resize: "vertical" }} /> : <input type="text" value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder} style={style} />}
+    <div className="mi-field">
+      {label && <label className="mi-label" htmlFor={id}>{label}{required && <span className="mi-req"> *</span>}</label>}
+      {multiline ? <textarea rows={3} {...field} /> : <input type="text" {...field} />}
     </div>
   );
 }
 
 function ToggleGroup({ label, value, onChange, options }) {
   return (
-    <div style={{ marginBottom: 16 }}>
-      <label style={{ display: "block", fontSize: 13, fontWeight: 600, letterSpacing: "0.01em", color: COLORS.muted, marginBottom: 8 }}>{label}</label>
-      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+    <fieldset className="mi-choices">
+      <legend className="mi-label">{label}</legend>
+      <div>
         {options.map(o => (
-          <button key={o.value} onClick={() => onChange(o.value)} aria-pressed={value === o.value} style={{ minHeight: 40, padding: "0 18px", border: `1px solid ${value === o.value ? COLORS.navy : COLORS.border}`, boxShadow: value === o.value ? `inset 0 0 0 1px ${COLORS.navy}` : "none", borderRadius: 10, background: value === o.value ? COLORS.sunk : COLORS.white, color: COLORS.navy, fontSize: 14, fontWeight: value === o.value ? 600 : 400, cursor: "pointer", fontFamily: FONT.sans, transition: "all 0.15s" }}>{o.label}</button>
+          <button type="button" key={o.value} className="mi-choice" onClick={() => onChange(o.value)} aria-pressed={value === o.value}>{o.label}</button>
         ))}
       </div>
-    </div>
+    </fieldset>
   );
+}
+
+function StepHead({ n, children }) {
+  return <div className="mi-step-head"><span className="mi-step-n" aria-hidden="true">{n}</span><h2 className="mi-h2">{children}</h2></div>;
 }
 
 function UpgradeModal({ onClose, triggered }) {
@@ -408,12 +366,14 @@ function UpgradeModal({ onClose, triggered }) {
     : triggered === "pdf" ? "The branded PDF comes with a subscription"
     : "Delegate Ignite is part of Management Ignition";
   return (
-    <div role="dialog" aria-modal="true" aria-label={heading} style={{ position: "fixed", inset: 0, background: "rgba(27,42,74,0.55)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1000, padding: 20 }}>
-      <div style={{ background: COLORS.white, borderRadius: 22, boxShadow: SHADOW, padding: "40px 36px", maxWidth: 460, width: "100%", textAlign: "center" }}>
-        <h2 style={{ fontSize: 22, fontWeight: 700, color: COLORS.navy, margin: "0 0 10px", fontFamily: FONT.sans }}>{heading}</h2>
-        <p style={{ fontSize: 14, color: COLORS.muted, margin: "0 0 24px", lineHeight: 1.6, fontFamily: FONT.sans }}>One Management Ignition subscription opens all five tools, with a record for each person on your team and every guide as a branded PDF. If you have an access code, enter it on the same page.</p>
-        <a href={SUBSCRIBE_URL} target="_blank" rel="noreferrer" style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: 44, padding: "0 24px", background: COLORS.navy, color: "#fff", borderRadius: 10, fontSize: 15, fontWeight: 600, textDecoration: "none", fontFamily: FONT.sans, marginBottom: 10 }}>See subscription options</a>
-        <button onClick={onClose} style={{ background: "none", border: "none", color: COLORS.muted, fontSize: 13, cursor: "pointer", padding: 4, fontFamily: FONT.sans }}>Maybe later</button>
+    <div role="dialog" aria-modal="true" aria-label={heading} className="mi-veil">
+      <div className="mi-dialog">
+        <h2 className="mi-h2">{heading}</h2>
+        <p className="mi-text">One Management Ignition subscription opens all five tools, with a record for each person on your team and every guide as a branded PDF. If you have an access code, enter it on the same page.</p>
+        <div className="mi-row">
+          <a href={SUBSCRIBE_URL} target="_blank" rel="noreferrer" className="mi-btn">See subscription options</a>
+          <button type="button" className="mi-btn ghost" onClick={onClose}>Maybe later</button>
+        </div>
       </div>
     </div>
   );
@@ -421,23 +381,23 @@ function UpgradeModal({ onClose, triggered }) {
 
 function HistoryPanel({ items, error, onClose }) {
   return (
-    <div style={{ position: "fixed", inset: 0, background: "rgba(27,42,74,0.45)", display: "flex", alignItems: "flex-start", justifyContent: "flex-end", zIndex: 1000, padding: 0 }}>
-      <div style={{ background: COLORS.white, width: "100%", maxWidth: 460, height: "100vh", overflowY: "auto", padding: "28px 24px" }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 24 }}>
-          <h3 style={{ fontSize: 18, fontWeight: 700, color: COLORS.navy, margin: 0 }}>Saved delegations</h3>
-          <button onClick={onClose} style={{ background: "none", border: "none", fontSize: 20, cursor: "pointer", color: COLORS.slate }}>×</button>
+    <div className="mi-veil side">
+      <div className="mi-drawer" role="dialog" aria-modal="true" aria-label="Saved delegations">
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
+          <h3 className="mi-h2">Saved delegations</h3>
+          <button type="button" className="mi-close" aria-label="Close" onClick={onClose}>×</button>
         </div>
-        {error && <p role="alert" style={{ color: COLORS.red, fontSize: 14 }}>{error}</p>}
+        {error && <p role="alert" className="mi-error">{error}</p>}
         {items.length === 0 ? !error && (
-          <p style={{ color: COLORS.muted, fontSize: 14 }}>No saved delegations yet.</p>
+          <p className="mi-text">No saved delegations yet.</p>
         ) : items.map(item => (
-          <div key={item.id} style={{ border: `1px solid ${COLORS.border}`, borderRadius: 10, padding: "14px 16px", marginBottom: 12 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 4 }}>
-              <span style={{ fontSize: 14, fontWeight: 600, color: COLORS.navy }}>{item.task_title || item.taskTitle || "Untitled task"}</span>
-              <span style={{ fontSize: 12, color: COLORS.muted }}>{item.date || new Date(item.created_at).toLocaleDateString("en-GB")}</span>
+          <div key={item.id} className="mi-item">
+            <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}>
+              <strong>{item.task_title || item.taskTitle || "Untitled task"}</strong>
+              <span className="mi-small">{item.date || new Date(item.created_at).toLocaleDateString("en-GB")}</span>
             </div>
-            <p style={{ fontSize: 13, color: COLORS.muted, margin: "0 0 6px" }}>{item.managerName} → {item.delegatee_name || item.delegateeName}</p>
-            {item.delegation_level || item.delegationLevel ? <Badge color="teal">Level {item.delegation_level || item.delegationLevel}</Badge> : null}
+            <p className="mi-small" style={{ margin: "4px 0 8px" }}>{item.managerName} → {item.delegatee_name || item.delegateeName}</p>
+            {item.delegation_level || item.delegationLevel ? <span className="mi-tag">Level {item.delegation_level || item.delegationLevel}</span> : null}
           </div>
         ))}
       </div>
@@ -1010,74 +970,47 @@ CRITICAL FORMATTING RULES: no exceptions:
   const signOut = async () => { await supabase.auth.signOut(); setUser(null); setIsPro(false); };
   const remaining = isPro ? null : Math.max(0, FREE_LIMIT - usageCount);
 
+  const LEVELS = [{ value: "Low", label: "Low" }, { value: "Medium", label: "Medium" }, { value: "High", label: "High" }];
+  const typedName = result?.delegateeName || form.delegateeName;
+  const onTeam = person || teamMatch;
+  const canSave = Boolean(user && splitName(typedName));
+  const shortName = onTeam?.first_name || displayName(splitName(typedName)?.first_name || typedName);
+  const upgrade = (trigger) => () => { setUpgradeTrigger(trigger); setShowUpgrade(true); };
+
   return (
-    <div style={{ fontFamily: FONT.sans, background: COLORS.canvas, color: COLORS.text, minHeight: "100vh" }}>
+    <ToolShell
+      tool="delegate"
+      tag="Plan · the second P"
+      line="The right level of freedom for this task and this person. Then everything you need for the conversation."
+      methodSlug="delegating"
+      user={user}
+      isPro={isPro}
+      remaining={remaining}
+      onHistory={openHistory}
+      onSignIn={() => setShowAuth(true)}
+      onSignOut={signOut}
+      onUpgrade={upgrade("manual")}
+    >
       {showUpgrade && <UpgradeModal onClose={() => setShowUpgrade(false)} triggered={upgradeTrigger} />}
       {showHistory && <HistoryPanel items={history} error={historyError} onClose={() => setShowHistory(false)} />}
       {showAuth && <SignInModal toolName="Delegate Ignite" supabase={supabase} theme={{ COLORS, FONT, SHADOW, danger: COLORS.red }} onClose={() => setShowAuth(false)} />}
 
-      {/* Header */}
-      <div style={{ height: 3, background: COLORS.tool }} />
-      <div style={{ background: COLORS.canvas, borderBottom: `1px solid ${COLORS.border}`, padding: "0 24px" }}>
-        <div style={{ maxWidth: 800, margin: "0 auto", display: "flex", justifyContent: "space-between", alignItems: "center", minHeight: 68, gap: 12, flexWrap: "wrap", padding: "10px 0" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <img src="/mi-mark.svg" alt="" width="26" height="26" style={{ display: "block" }} />
-            <span style={{ fontSize: 18, fontWeight: 600, color: COLORS.navy, letterSpacing: "-0.02em" }}>Delegate Ignite</span>
-            <Badge color={isPro ? "green" : "blue"}>{isPro ? "Pro" : "Beta"}</Badge>
-          </div>
-          <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
-            <a href={DASHBOARD_URL} style={{ background: "none", border: "none", color: COLORS.navyMid, fontSize: 14, fontWeight: 500, cursor: "pointer", padding: "8px 6px", fontFamily: FONT.sans, textDecoration: "none" }}>Back to dashboard</a>
-            <MethodLink slug="delegating" style={{ background: "none", border: "none", color: COLORS.navyMid, fontSize: 14, fontWeight: 500, cursor: "pointer", padding: "8px 6px", fontFamily: FONT.sans }} />
-            <button onClick={openHistory} style={{ background: "none", border: "none", color: COLORS.navyMid, fontSize: 14, fontWeight: 500, cursor: "pointer", padding: "8px 6px", fontFamily: FONT.sans }}>History</button>
-            {user ? (
-              <>
-                <span style={{ fontSize: 13, color: COLORS.muted, fontFamily: FONT.sans }}>{user.email}</span>
-                <button onClick={signOut} style={{ background: COLORS.white, border: `1px solid ${COLORS.border}`, borderRadius: 10, minHeight: 36, padding: "0 14px", fontSize: 14, color: COLORS.navy, fontFamily: FONT.sans, cursor: "pointer" }}>Sign out</button>
-              </>
-            ) : (
-              <button onClick={() => setShowAuth(true)} style={{ background: COLORS.white, border: `1px solid ${COLORS.border}`, borderRadius: 10, minHeight: 36, padding: "0 14px", fontSize: 14, color: COLORS.navy, fontFamily: FONT.sans, cursor: "pointer" }}>Sign in</button>
-            )}
-            {!isPro && (
-              <>
-                <span style={{ background: COLORS.sunk, borderRadius: 999, padding: "4px 12px", fontSize: 13, color: COLORS.navyMid, fontFamily: FONT.sans }}>{remaining} free {remaining === 1 ? "use" : "uses"} left</span>
-                <button onClick={() => { setUpgradeTrigger("manual"); setShowUpgrade(true); }} style={{ background: COLORS.navy, border: "none", borderRadius: 10, minHeight: 36, padding: "0 16px", fontSize: 14, color: "#fff", fontFamily: FONT.sans, fontWeight: 600, cursor: "pointer" }}>Upgrade</button>
-              </>
-            )}
-          </div>
-        </div>
-      </div>
+      {carryError && <p role="alert" className="mi-alert">{carryError}</p>}
 
-      {/* Hero */}
-      <div style={{ background: COLORS.canvas }}>
-        <div style={{ maxWidth: 800, margin: "0 auto", padding: "48px 24px 8px" }}>
-          <h1 style={{ fontSize: "clamp(32px, 6vw, 40px)", fontWeight: 600, color: COLORS.navy, margin: "0 0 12px", lineHeight: 1.1, letterSpacing: "-0.03em" }}>Delegate better.<br />Every time.</h1>
-          <p style={{ fontSize: 18, lineHeight: "28px", color: COLORS.navyMid, margin: 0, maxWidth: "40rem", fontFamily: FONT.sans }}>Match the task to the person. Get a practical delegation guide and a ready-to-use briefing note in seconds.</p>
-        </div>
-      </div>
-
-      {/* Main content */}
-      <div style={{ maxWidth: 800, margin: "0 auto", padding: "28px 24px 60px" }}>
-
-        {/* Form card */}
-        <div style={{ background: COLORS.white, borderRadius: 22, boxShadow: SHADOW, padding: "clamp(24px, 5vw, 48px)", marginBottom: 32 }}>
-          <h2 style={{ fontSize: 20, fontWeight: 600, letterSpacing: "-0.01em", color: COLORS.navy, margin: "0 0 24px", fontFamily: FONT.sans }}>The delegation</h2>
-          {carryError && (
-            <p role="alert" style={{ fontSize: 14, lineHeight: "20px", color: COLORS.navy, background: "#fff3e0", borderRadius: 10, padding: "10px 14px", margin: "0 0 20px", fontFamily: FONT.sans }}>{carryError}</p>
-          )}
+      <section className="mi-panel">
+        <StepHead n="1">The task and the person</StepHead>
+        <div className="mi-stack">
           {carried && (
-            <div style={{ background: "#eef2f6", borderRadius: 10, padding: "14px 18px", margin: "0 0 24px", fontFamily: FONT.sans }}>
+            <div className="mi-tint">
               {carried.from.person_id
-                ? <a href={personRecordUrl(carried.from.person_id)} style={{ fontSize: 13, fontWeight: 600, color: COLORS.navy, textUnderlineOffset: 4 }}>{fromLine(carried.from, person?.first_name)}</a>
-                : <span style={{ fontSize: 13, fontWeight: 600, color: COLORS.navy }}>{fromLine(carried.from, person?.first_name)}</span>}
-              {carried.items.map(([k, v]) => (
-                <div key={k} style={{ marginTop: 10 }}>
-                  <div style={{ fontSize: 13, fontWeight: 600, color: COLORS.muted }}>{k}</div>
-                  <div style={{ fontSize: 14, lineHeight: "20px", color: COLORS.navyMid, whiteSpace: "pre-wrap" }}>{v}</div>
-                </div>
-              ))}
+                ? <a href={personRecordUrl(carried.from.person_id)} className="mi-label" style={{ margin: 0 }}>{fromLine(carried.from, person?.first_name)}</a>
+                : <span className="mi-label" style={{ margin: 0 }}>{fromLine(carried.from, person?.first_name)}</span>}
+              <dl>
+                {carried.items.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
+              </dl>
             </div>
           )}
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "0 20px" }}>
+          <div className="mi-two">
             <TextField label="Manager name" value={form.managerName} onChange={f("managerName")} placeholder="Your name" required />
             <TextField label="Delegatee name" value={form.delegateeName} onChange={f("delegateeName")} placeholder="Their name" required />
           </div>
@@ -1085,148 +1018,147 @@ CRITICAL FORMATTING RULES: no exceptions:
           <TextField label="Task description" value={form.taskDescription} onChange={f("taskDescription")} placeholder="What does this task involve? What context is relevant?" multiline required />
           <TextField label="Specific outcomes required" value={form.outcomes} onChange={f("outcomes")} placeholder="What does success look like?" multiline />
           <TextField label="Deadline" value={form.deadline} onChange={f("deadline")} placeholder="e.g. Friday 4pm / end of month" />
+        </div>
+      </section>
 
-          <div style={{ borderTop: `1px solid ${COLORS.border}`, paddingTop: 20, marginTop: 4 }}>
-            <h3 style={{ fontSize: 17, fontWeight: 600, color: COLORS.navy, margin: "0 0 16px", fontFamily: FONT.sans }}>Task profile</h3>
-            <ToggleGroup label="Complexity" value={form.complexity} onChange={f("complexity")} options={[{ value: "Simple", label: "Simple" }, { value: "Moderate", label: "Moderate" }, { value: "Complex", label: "Complex" }]} />
-            <ToggleGroup label="Importance" value={form.importance} onChange={f("importance")} options={[{ value: "Low", label: "Low" }, { value: "Medium", label: "Medium" }, { value: "High", label: "High" }]} />
+      <section className="mi-panel">
+        <StepHead n="2">Task profile</StepHead>
+        <div className="mi-two">
+          <ToggleGroup label="Complexity" value={form.complexity} onChange={f("complexity")} options={[{ value: "Simple", label: "Simple" }, { value: "Moderate", label: "Moderate" }, { value: "Complex", label: "Complex" }]} />
+          <ToggleGroup label="Importance" value={form.importance} onChange={f("importance")} options={LEVELS} />
+        </div>
+      </section>
+
+      <section className="mi-panel">
+        <StepHead n="3">About {displayName(form.delegateeName) || "the delegatee"}</StepHead>
+        <div className="mi-two">
+          <ToggleGroup label={"Skill level for this type of task" + (carried?.skill ? ` (from the ${carried.noun}: still true?)` : "")} value={form.skillLevel} onChange={f("skillLevel")} options={LEVELS} />
+          <ToggleGroup label={"Confidence level" + (carried?.confidence ? ` (from the ${carried.noun}: still true?)` : "")} value={form.confidenceLevel} onChange={f("confidenceLevel")} options={LEVELS} />
+        </div>
+        {cadence && (
+          <div className="mi-tint" style={{ marginTop: 24 }}>
+            <p className="mi-label" style={{ margin: "0 0 4px" }}>Suggested check-in cadence</p>
+            <p className="mi-h3" style={{ color: "inherit" }}>{cadence.frequency}</p>
+            <p className="mi-text" style={{ marginTop: 6 }}>{cadence.format}</p>
+            <p className="mi-text" style={{ marginTop: 6 }}>{cadence.rationale}</p>
           </div>
+        )}
+      </section>
 
-          <div style={{ borderTop: `1px solid ${COLORS.border}`, paddingTop: 20, marginTop: 4 }}>
-            <h3 style={{ fontSize: 17, fontWeight: 600, color: COLORS.navy, margin: "0 0 16px", fontFamily: FONT.sans }}>About {form.delegateeName || "the delegatee"}</h3>
-            <ToggleGroup label={"Skill level for this type of task" + (carried?.skill ? ` (from the ${carried.noun}: still true?)` : "")} value={form.skillLevel} onChange={f("skillLevel")} options={[{ value: "Low", label: "Low" }, { value: "Medium", label: "Medium" }, { value: "High", label: "High" }]} />
-            <ToggleGroup label={"Confidence level" + (carried?.confidence ? ` (from the ${carried.noun}: still true?)` : "")} value={form.confidenceLevel} onChange={f("confidenceLevel")} options={[{ value: "Low", label: "Low" }, { value: "Medium", label: "Medium" }, { value: "High", label: "High" }]} />
-          </div>
-
-          <div style={{ borderTop: `1px solid ${COLORS.border}`, paddingTop: 20, marginTop: 4 }}>
-            <h3 style={{ fontSize: 17, fontWeight: 600, color: COLORS.navy, margin: "0 0 4px", fontFamily: FONT.sans }}>Why this person for this task?</h3>
-            <p style={{ fontSize: 14, color: COLORS.navyMid, margin: "0 0 12px", fontFamily: FONT.sans, lineHeight: "20px" }}>Optional. The ‘Why you’ section works best with a personal detail only you know. Add it here and it will be woven into the briefing note.</p>
-            <TextField label="" value={form.personalReason} onChange={f("personalReason")} placeholder="e.g. I have seen how you handled the Barclays account and I think you are ready for this." multiline />
-          </div>
-
-          {cadence && (
-            <div style={{ borderTop: `1px solid ${COLORS.border}`, paddingTop: 20, marginTop: 4 }}>
-              <h3 style={{ fontSize: 17, fontWeight: 600, color: COLORS.navy, margin: "0 0 12px", fontFamily: FONT.sans }}>Suggested check-in cadence</h3>
-              <div style={{ background: COLORS.tealLight, borderRadius: 10, padding: "16px 20px" }}>
-                <p style={{ fontSize: 15, fontWeight: 600, color: COLORS.navy, margin: "0 0 4px", fontFamily: FONT.sans }}>{cadence.frequency}</p>
-                <p style={{ fontSize: 13, color: COLORS.text, margin: "0 0 6px", fontFamily: FONT.sans }}>{cadence.format}</p>
-                <p style={{ fontSize: 13, color: COLORS.navyMid, margin: 0, fontFamily: FONT.sans, lineHeight: 1.5 }}>{cadence.rationale}</p>
-              </div>
-            </div>
+      <section className="mi-panel">
+        <StepHead n="4">Why this person for this task?</StepHead>
+        <div className="mi-stack">
+          <p className="mi-text">Optional. The ‘Why you’ section works best with a personal detail only you know. Add it here and it will be woven into the briefing note.</p>
+          <TextField ariaLabel="Why this person for this task?" value={form.personalReason} onChange={f("personalReason")} placeholder="e.g. I have seen how you handled the Barclays account and I think you are ready for this." multiline />
+          {!savesToRecord && (
+            <label className="mi-check">
+              <input type="checkbox" checked={form.saveLocally} onChange={e => setForm(p => ({ ...p, saveLocally: e.target.checked }))} />
+              Save this delegation to history
+            </label>
           )}
-
-          <div style={{ borderTop: `1px solid ${COLORS.border}`, paddingTop: 16, marginTop: 16, display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12 }}>
-            {!savesToRecord && (
-              <label style={{ display: "flex", alignItems: "center", gap: 10, cursor: "pointer", fontSize: 14, color: COLORS.navyMid, fontFamily: FONT.sans }}>
-                <input type="checkbox" checked={form.saveLocally} onChange={e => setForm(p => ({ ...p, saveLocally: e.target.checked }))} style={{ width: 18, height: 18, accentColor: COLORS.navy }} />
-                Save this delegation to history
-              </label>
-            )}
-            {error && <p style={{ fontSize: 13, color: COLORS.red, margin: 0, fontFamily: FONT.sans }}>{error}</p>}
+          {error && !result && <p role="alert" className="mi-error">{error}</p>}
+          <div>
+            <button type="button" className="mi-btn main" onClick={generate} disabled={loading}>
+              {loading ? "Generating your delegation guide..." : "Generate delegation guide"}
+            </button>
           </div>
-
-          <button onClick={generate} disabled={loading} style={{ width: "100%", marginTop: 20, minHeight: 52, padding: "0 24px", background: COLORS.navy, opacity: loading ? 0.7 : 1, color: "#fff", border: "none", borderRadius: 10, fontSize: 16, fontWeight: 600, cursor: loading ? "not-allowed" : "pointer", fontFamily: FONT.sans, transition: "opacity 0.2s" }}>
-            {loading ? "Generating your delegation guide..." : "Generate delegation guide"}
-          </button>
-
           {!isPro && remaining <= 1 && !loading && (
-            <p style={{ textAlign: "center", fontSize: 12, color: COLORS.amber, marginTop: 10, fontFamily: FONT.sans }}>
+            <p className="mi-small">
               {remaining === 0 ? "You've used all free delegations." : "Last free delegation."}{" "}
-              <span style={{ textDecoration: "underline", cursor: "pointer" }} onClick={() => { setUpgradeTrigger("limit"); setShowUpgrade(true); }}>Upgrade for unlimited access.</span>
+              <button type="button" className="mi-link" onClick={upgrade("limit")}>Upgrade for unlimited access.</button>
             </p>
           )}
         </div>
+      </section>
 
-        {/* Goal sharpening */}
-        {goalCheck && !goalAccepted && (
-          <div style={{ background: COLORS.amberLight, borderRadius: 10, padding: "24px 28px", marginBottom: 24 }}>
-            <div style={{ display: "flex", alignItems: "flex-start", gap: 14, marginBottom: 16 }}>
+      {/* Goal sharpening */}
+      {goalCheck && !goalAccepted && (
+        <section className="mi-ask">
+          <h2 className="mi-h2">Your goal needs sharpening</h2>
+          <p className="mi-text" style={{ margin: "8px 0 20px" }}>{goalCheck.reason}</p>
+          <label className="mi-label" htmlFor="sharpened-goal">Suggested rewrite. Edit it if you need to.</label>
+          <textarea id="sharpened-goal" className="mi-input" value={sharpenedGoal} onChange={e => setSharpenedGoal(e.target.value)} rows={4} />
+          <div className="mi-row" style={{ marginTop: 18 }}>
+            <button type="button" className="mi-btn" onClick={() => { setGoalAccepted(true); runGenerate(sharpenedGoal); }}>Use this and generate the guide</button>
+            <button type="button" className="mi-btn ghost" onClick={() => { setGoalCheck(null); setGoalAccepted(true); setSharpenedGoal(form.taskDescription); runGenerate(form.taskDescription); }}>Keep my original wording</button>
+          </div>
+        </section>
+      )}
+
+      {/* Results */}
+      {result && (
+        <div ref={resultsRef} className="mi-stack" style={{ gap: 24 }}>
+          <h2 className="mi-h2" style={{ fontSize: 32 }}>Your delegation guide</h2>
+          <LevelMeter level={result.delegationLevel} reason={result.levelReason} onChange={showPicker ? null : () => setShowPicker(true)} />
+          {noticeOpen && <Notice notice={noticeOpen} onKeep={() => answerNotice("kept")} onChange={() => answerNotice("changed")} />}
+          {showPicker && <LevelPicker current={Number(result.delegationLevel)} onPick={pickLevel} onCancel={() => setShowPicker(false)} />}
+
+          <div className="mi-two outputs">
+            <OutputBox kind="send" label={`For ${shortName} · ready to send`} title="Briefing note" shareTitle={`Briefing note for ${displayName(result.delegateeName)}`} content={result.briefingNote} />
+            <OutputBox kind="private" label="For you · private" title="Your coaching notes" shareTitle="Advice for the delegator" content={result.delegationAdvice}>
+              {result.cadence && <CadenceCard cadence={result.cadence} taskTitle={result.taskTitle} delegateeName={result.delegateeName} managerName={result.managerName} />}
+            </OutputBox>
+          </div>
+
+          {error && <p role="alert" className="mi-error">{error}</p>}
+
+          {canSave && (
+            <section className="mi-next" data-tool="feedback">
               <div>
-                <p style={{ fontSize: 14, fontWeight: 700, color: COLORS.navy, margin: "0 0 4px", fontFamily: FONT.sans }}>Your goal needs sharpening</p>
-                <p style={{ fontSize: 13, color: COLORS.text, margin: 0, fontFamily: FONT.sans, lineHeight: 1.6 }}>{goalCheck.reason}</p>
+                <p className="mi-label tool" style={{ margin: 0 }}>Next on {shortName}&rsquo;s record</p>
+                <p className="mi-h3" style={{ marginTop: 6, fontSize: 20 }}>Feedback, once the work is under way.</p>
               </div>
-            </div>
-            <div style={{ marginBottom: 16 }}>
-              <label style={{ display: "block", fontSize: 13, fontWeight: 600, color: COLORS.navy, marginBottom: 8, fontFamily: FONT.sans }}>Suggested rewrite. Edit it if you need to.</label>
-              <textarea value={sharpenedGoal} onChange={e => setSharpenedGoal(e.target.value)} rows={4} style={{ width: "100%", padding: "12px 16px", border: `1px solid ${COLORS.border}`, borderRadius: 10, fontSize: 15, lineHeight: 1.6, color: COLORS.text, fontFamily: FONT.sans, boxSizing: "border-box", background: COLORS.white, resize: "vertical" }} />
-            </div>
-            <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-              <button onClick={() => { setGoalAccepted(true); runGenerate(sharpenedGoal); }} style={{ minHeight: 44, padding: "0 24px", background: COLORS.navy, color: "#fff", border: "none", borderRadius: 10, fontSize: 15, fontWeight: 600, cursor: "pointer", fontFamily: FONT.sans }}>Use this and generate the guide</button>
-              <button onClick={() => { setGoalCheck(null); setGoalAccepted(true); setSharpenedGoal(form.taskDescription); runGenerate(form.taskDescription); }} style={{ minHeight: 44, padding: "0 24px", background: COLORS.white, color: COLORS.navy, border: `1px solid ${COLORS.border}`, borderRadius: 10, fontSize: 15, fontWeight: 500, cursor: "pointer", fontFamily: FONT.sans }}>Keep my original wording</button>
-            </div>
-          </div>
-        )}
-
-        {/* Results */}
-        {result && (
-          <div ref={resultsRef}>
-            <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 20 }}>
-              <h2 style={{ fontSize: 28, fontWeight: 600, letterSpacing: "-0.02em", color: COLORS.navy, margin: 0, fontFamily: FONT.sans }}>Your delegation guide</h2>
-              <Badge color="green">Ready to use</Badge>
-            </div>
-            <LevelMeter level={result.delegationLevel} reason={result.levelReason} />
-            {noticeOpen && <Notice notice={noticeOpen} onKeep={() => answerNotice("kept")} onChange={() => answerNotice("changed")} />}
-            <div style={{ margin: "-8px 0 20px" }}>
-              {showPicker
-                ? <LevelPicker current={Number(result.delegationLevel)} onPick={pickLevel} onCancel={() => setShowPicker(false)} />
-                : <button onClick={() => setShowPicker(true)} style={{ background: "none", border: "none", padding: 0, color: COLORS.navyMid, fontSize: 14, textDecoration: "underline", textUnderlineOffset: 4, cursor: "pointer", fontFamily: FONT.sans }}>Change the level</button>}
-            </div>
-            {result.cadence && <CadenceCard cadence={result.cadence} taskTitle={result.taskTitle} delegateeName={result.delegateeName} managerName={result.managerName} />}
-            <OutputBox title="Advice for the delegator" content={result.delegationAdvice} badge={{ color: "blue", label: "Manager only" }} />
-            <OutputBox title={`Briefing note for ${displayName(result.delegateeName)}`} content={result.briefingNote} badge={{ color: "teal", label: "Share with delegatee" }} spoken />
-            <div style={{ background: COLORS.white, borderRadius: 10, padding: "16px 20px", border: `1px solid ${COLORS.border}`, display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 12 }}>
-              <p style={{ fontSize: 14, color: COLORS.navyMid, margin: 0, fontFamily: FONT.sans }}>Both outputs are editable. Adjust to fit your voice before sharing.</p>
-              <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
-                {user && splitName((result?.delegateeName || form.delegateeName)) && (
-                  <button onClick={saveToPerson} disabled={saveState !== "idle"} style={{ fontSize: 14, minHeight: 44, padding: "0 20px", background: saveState === "saved" ? COLORS.greenLight : COLORS.navy, border: saveState === "saved" ? `1px solid ${COLORS.green}` : "none", borderRadius: 10, color: saveState === "saved" ? COLORS.green : COLORS.white, cursor: saveState === "idle" ? "pointer" : "default", fontFamily: FONT.sans, fontWeight: 600 }}>
-                    {saveState === "saved" ? `Saved to ${(person || teamMatch).first_name}'s record` : saveState === "saving" ? "Saving..." : (person || teamMatch) ? `Save to ${(person || teamMatch).first_name}'s record` : `Add ${splitName((result?.delegateeName || form.delegateeName)).first_name} to your team and save`}
-                  </button>
-                )}
-                {user && splitName((result?.delegateeName || form.delegateeName)) && (
-                  <button onClick={handOver} disabled={handOverState !== "idle" || saveState === "saving"} style={{ fontSize: 14, minHeight: 44, padding: "0 20px", background: COLORS.navy, border: "none", borderRadius: 10, color: "#fff", cursor: handOverState === "idle" ? "pointer" : "default", fontFamily: FONT.sans, fontWeight: 600, opacity: handOverState === "idle" ? 1 : 0.7 }}>
-                    {handOverState === "idle" ? "Give feedback on how it went" : "Saving..."}
-                  </button>
-                )}
-                <button onClick={downloadPdf} disabled={downloadingPdf} style={{ fontSize: 14, minHeight: 44, padding: "0 20px", background: COLORS.white, border: `1px solid ${COLORS.border}`, borderRadius: 10, color: COLORS.navy, cursor: downloadingPdf ? "default" : "pointer", fontFamily: FONT.sans, fontWeight: 600, opacity: downloadingPdf ? 0.7 : 1, display: "flex", alignItems: "center", gap: 7 }}>
-                <a href={DASHBOARD_URL} style={{ fontSize: 14, minHeight: 44, padding: "0 20px", background: COLORS.white, border: `1px solid ${COLORS.border}`, borderRadius: 10, color: COLORS.navy, cursor: "pointer", fontFamily: FONT.sans, fontWeight: 600, display: "inline-flex", alignItems: "center", textDecoration: "none" }}>Back to dashboard</a>
-                  {downloadingPdf ? "Preparing PDF..." : (isPro ? "Download PDF" : "Download PDF (Pro)")}
+              <div className="mi-row">
+                <button type="button" className={saveState === "saved" ? "mi-btn done" : "mi-btn ghost"} onClick={saveToPerson} disabled={saveState !== "idle"}>
+                  {saveState === "saved" ? `Saved to ${shortName}'s record` : saveState === "saving" ? "Saving..." : onTeam ? `Save to ${shortName}'s record` : `Add ${shortName} to your team and save`}
                 </button>
-                <button onClick={resetAll} style={{ fontSize: 14, minHeight: 44, padding: "0 20px", background: COLORS.white, border: `1px solid ${COLORS.border}`, borderRadius: 10, color: COLORS.navy, cursor: "pointer", fontFamily: FONT.sans, fontWeight: 500 }}>New delegation</button>
+                <button type="button" className="mi-btn" onClick={handOver} disabled={handOverState !== "idle" || saveState === "saving"}>
+                  {handOverState === "idle" ? "Give feedback on how it went" : "Saving..."}
+                </button>
               </div>
-            </div>
-            {addedPerson && saveState === "saved" && (
-              <p style={{ fontSize: 14, lineHeight: "22px", color: COLORS.navyMid, margin: 0, fontFamily: FONT.sans }}>
-                {addedPerson.first_name} is now on your team. <a href={personRecordUrl(addedPerson.id)} style={{ color: COLORS.navy, textUnderlineOffset: 4 }}>Open {addedPerson.first_name}&rsquo;s record</a> to add their role and what they respond to. Every tool reads it.
-              </p>
-            )}
-          </div>
-        )}
+            </section>
+          )}
+          {addedPerson && saveState === "saved" && (
+            <p className="mi-text">
+              {addedPerson.first_name} is now on your team. <a href={personRecordUrl(addedPerson.id)} className="mi-link">Open {addedPerson.first_name}&rsquo;s record</a> to add their role and what they respond to. Every tool reads it.
+            </p>
+          )}
 
-        {/* How it works */}
-        {!result && !loading && (
-          <div style={{ marginTop: 8 }}>
-            <h3 style={{ fontSize: 13, fontWeight: 600, color: COLORS.muted, letterSpacing: "0.01em", margin: "0 0 16px", fontFamily: FONT.sans }}>How it works</h3>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 12 }}>
-              {[{ n: "1", title: "Describe the task", desc: "Tell us what you're delegating and to whom." }, { n: "2", title: "Profile the person", desc: "Skill level and confidence shape the right approach." }, { n: "3", title: "Get your guide", desc: "Receive a delegation plan and a ready briefing note." }].map(s => (
-                <div key={s.n} style={{ background: COLORS.white, border: `1px solid ${COLORS.border}`, borderRadius: 10, padding: "20px 22px" }}>
-                  <div style={{ fontSize: 20, fontWeight: 600, color: COLORS.teal, marginBottom: 8, fontFamily: FONT.sans }}>{s.n}</div>
-                  <p style={{ fontSize: 15, fontWeight: 600, color: COLORS.navy, margin: "0 0 4px", fontFamily: FONT.sans }}>{s.title}</p>
-                  <p style={{ fontSize: 14, color: COLORS.navyMid, margin: 0, lineHeight: "20px", fontFamily: FONT.sans }}>{s.desc}</p>
-                </div>
-              ))}
+          <section className="mi-panel" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 16 }}>
+            <p className="mi-text">Both outputs are editable. Adjust to fit your voice before sharing.</p>
+            <div className="mi-row">
+              <button type="button" className="mi-btn ghost" onClick={downloadPdf} disabled={downloadingPdf}>
+                {downloadingPdf ? "Preparing PDF..." : (isPro ? "Download PDF" : "Download PDF (Pro)")}
+              </button>
+              <button type="button" className="mi-btn ghost" onClick={resetAll}>New delegation</button>
+              <a href={DASHBOARD_URL} className="mi-btn ghost">Back to dashboard</a>
             </div>
-          </div>
-        )}
-
-        {/* Footer */}
-        <div style={{ borderTop: `1px solid ${COLORS.border}`, marginTop: 40, paddingTop: 20, textAlign: "center" }}>
-          <p style={{ fontSize: 13, color: COLORS.muted, margin: 0, fontFamily: FONT.sans }}>
-            Delegate Ignite, part of <a href="https://management-ignition.com" style={{ color: COLORS.navyMid, textUnderlineOffset: 4 }}>Management Ignition</a>
-            {!isPro && <> · {remaining} free {remaining === 1 ? "use" : "uses"} remaining · <span style={{ textDecoration: "underline", textUnderlineOffset: 4, cursor: "pointer", color: COLORS.navyMid }} onClick={() => { setUpgradeTrigger("manual"); setShowUpgrade(true); }}>Upgrade</span></>}
-            {isPro && <> · <span style={{ color: COLORS.green, fontWeight: 600 }}>Pro, unlimited access</span></>}
-          </p>
+          </section>
         </div>
-      </div>
-    </div>
+      )}
+
+      {/* How it works */}
+      {!result && !loading && (
+        <section>
+          <h2 className="mi-label">How it works</h2>
+          <div className="mi-three">
+            {[{ title: "Describe the task", desc: "Tell us what you're delegating and to whom." }, { title: "Profile the person", desc: "Skill level and confidence shape the right approach." }, { title: "Get your guide", desc: "Receive a delegation plan and a ready briefing note." }].map(s => (
+              <div key={s.title} style={{ borderTop: "4px solid var(--tool)", paddingTop: 12 }}>
+                <h3 className="mi-h3">{s.title}</h3>
+                <p className="mi-text" style={{ marginTop: 4 }}>{s.desc}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <footer className="mi-foot">
+        <p>
+          Delegate Ignite, part of <a href="https://management-ignition.com">Management Ignition</a>
+          {!isPro && <> · {remaining} free {remaining === 1 ? "use" : "uses"} remaining · <button type="button" className="mi-link" onClick={upgrade("manual")}>Upgrade</button></>}
+          {isPro && <> · Pro, unlimited access</>}
+        </p>
+      </footer>
+    </ToolShell>
   );
 }
